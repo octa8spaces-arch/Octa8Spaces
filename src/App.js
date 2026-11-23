@@ -13,6 +13,7 @@ import {
 import Navbar from "./components/layout/Navbar";
 import Footer from "./components/layout/Footer";
 import Home from "./pages/Home";
+import UnderConstruction from "./pages/UnderConstruction";
 
 // Admin dashboard
 import AdminDashboard, {
@@ -26,6 +27,24 @@ import AchievementsManager from "./admincomponents/Homepage/AchievementsManager"
 import AboutSectionManager from "./admincomponents/Homepage/AboutSectionManager";
 import FeaturedProjectsManager from "./admincomponents/Homepage/FeaturedProjectsManager";
 
+// --------------------------------------------------
+// SCROLL TO TOP ON EVERY PAGE NAVIGATION
+// --------------------------------------------------
+
+const ScrollToTop = () => {
+  const { pathname } = useLocation();
+
+  React.useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
+  return null;
+};
+
+// --------------------------------------------------
+// MAIN APP CONTENT
+// --------------------------------------------------
+
 const AppContent = () => {
   const location = useLocation();
 
@@ -34,6 +53,7 @@ const AppContent = () => {
   return (
     <div className="flex min-h-screen flex-col">
 
+      {/* Hide public navigation inside admin */}
       {!isAdminRoute && <Navbar />}
 
       <main className="flex-grow">
@@ -81,20 +101,38 @@ const AppContent = () => {
 
             </Route>
 
+            {/* UNKNOWN ADMIN URLS */}
+            <Route
+              path="*"
+              element={<Navigate to="/admin" replace />}
+            />
+
           </Route>
+
+          {/* ALL UNKNOWN PUBLIC URLS */}
+          <Route
+            path="*"
+            element={<UnderConstruction />}
+          />
 
         </Routes>
       </main>
 
+      {/* Public footer */}
       {!isAdminRoute && <Footer />}
 
     </div>
   );
 };
 
+// --------------------------------------------------
+// APP ROOT
+// --------------------------------------------------
+
 const App = () => {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <AppContent />
     </BrowserRouter>
   );
