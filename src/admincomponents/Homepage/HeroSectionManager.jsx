@@ -21,8 +21,7 @@ import {
   EyeOff,
   LoaderCircle,
   Plus,
-  RefreshCw,
-  ExternalLink,
+  RefreshCw
 } from "lucide-react";
 
 import { db } from "../../firebase/firebase";

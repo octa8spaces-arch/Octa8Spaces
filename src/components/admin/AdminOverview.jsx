@@ -2,7 +2,6 @@ import React from "react";
 import { Link } from "react-router-dom";
 import {
   House,
-  Image,
   Settings,
   ChevronRight,
 } from "lucide-react";
