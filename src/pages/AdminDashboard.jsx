@@ -17,17 +17,11 @@ import AdminHeader from "../components/admin/AdminHeader";
 
 export { AdminOverview } from "../components/admin/AdminOverview";
 
-
 const AdminDashboard = () => {
   const [adminUser, setAdminUser] = useState(null);
-
   const [authLoading, setAuthLoading] = useState(true);
-
   const [loginLoading, setLoginLoading] = useState(false);
-
   const [authError, setAuthError] = useState("");
-
-
 
   useEffect(() => {
     let mounted = true;
@@ -83,7 +77,6 @@ const AdminDashboard = () => {
           });
 
           setAuthError("");
-
         } catch (error) {
           console.error(
             "Administrator verification failed:",
@@ -99,7 +92,6 @@ const AdminDashboard = () => {
           );
 
           await signOut(auth);
-
         } finally {
           if (mounted) {
             setAuthLoading(false);
@@ -112,7 +104,6 @@ const AdminDashboard = () => {
       mounted = false;
       unsubscribe();
     };
-
   }, []);
 
   // --------------------------------------------------
@@ -129,7 +120,6 @@ const AdminDashboard = () => {
         email,
         password
       );
-
     } catch (error) {
       console.error("Admin login failed:", error);
 
@@ -141,7 +131,6 @@ const AdminDashboard = () => {
             : "Login failed. Please check your credentials.";
 
       setAuthError(errorMessage);
-
     } finally {
       setLoginLoading(false);
     }
@@ -157,7 +146,6 @@ const AdminDashboard = () => {
 
       setAdminUser(null);
       setAuthError("");
-
     } catch (error) {
       console.error("Logout failed:", error);
 
@@ -171,11 +159,11 @@ const AdminDashboard = () => {
 
   if (authLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F7F6F3]">
-        <div className="flex items-center gap-3 text-[#1B1719]">
+      <div className="flex min-h-screen items-center justify-center bg-brand-offwhite">
+        <div className="flex items-center gap-3 text-brand-charcoal">
           <LoaderCircle
             size={22}
-            className="animate-spin text-[#CB8E35]"
+            className="animate-spin text-brand-gold"
           />
 
           <span className="text-sm font-medium">
@@ -207,7 +195,7 @@ const AdminDashboard = () => {
   const isMainAdmin = adminUser.role === "superadmin";
 
   return (
-    <div className="min-h-screen bg-[#F7F6F3] lg:flex">
+    <div className="min-h-screen bg-brand-offwhite lg:flex">
 
       {/* SIDEBAR */}
       <AdminSidebar

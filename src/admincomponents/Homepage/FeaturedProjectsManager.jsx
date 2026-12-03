@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import { db } from "../../firebase/firebase";
 import { uploadImage } from "../../config/cloudinary";
@@ -207,8 +206,8 @@ const FeaturedProjectsManager = () => {
 
   if (loading) {
     return (
-      <div className="flex min-h-60 items-center justify-center gap-3 text-sm text-[#71696A]">
-        <LoaderCircle className="animate-spin text-[#CB8E35]" size={20} />
+      <div className="flex min-h-60 items-center justify-center gap-3 text-sm text-neutral-muted">
+        <LoaderCircle className="animate-spin text-brand-gold" size={20} />
         Loading featured projects...
       </div>
     );
@@ -220,10 +219,10 @@ const FeaturedProjectsManager = () => {
       {/* Heading */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h2 className="font-heading text-2xl font-bold text-[#1B1719]">
+          <h2 className="font-heading text-2xl font-bold text-brand-charcoal">
             Featured Projects
           </h2>
-          <p className="mt-2 text-sm text-[#71696A]">
+          <p className="mt-2 text-sm text-neutral-muted">
             Add and manage the projects displayed on your homepage.
           </p>
         </div>
@@ -232,7 +231,7 @@ const FeaturedProjectsManager = () => {
           <button
             type="button"
             onClick={addProject}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#CB8E35] bg-white px-4 py-3 text-sm font-semibold text-[#1B1719] transition hover:bg-[#CB8E35]/10"
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-brand-gold bg-neutral-white px-4 py-3 text-sm font-semibold text-brand-charcoal transition hover:bg-brand-gold/10"
           >
             <Plus size={18} />
             Add Project
@@ -242,7 +241,7 @@ const FeaturedProjectsManager = () => {
             type="button"
             onClick={saveProjects}
             disabled={saving || uploadingId !== null}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#1B1719] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#CB8E35] hover:text-[#1B1719] disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-charcoal px-5 py-3 text-sm font-semibold text-neutral-white transition hover:bg-brand-gold hover:text-brand-charcoal disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? (
               <LoaderCircle size={18} className="animate-spin" />
@@ -255,9 +254,9 @@ const FeaturedProjectsManager = () => {
       </div>
 
       {/* Information */}
-      <div className="rounded-xl border border-[#E8E1DA] bg-white p-4">
-        <p className="text-sm leading-6 text-[#71696A]">
-          <strong className="text-[#1B1719]">Display order:</strong>{" "}
+      <div className="rounded-xl border border-neutral-border bg-neutral-white p-4">
+        <p className="text-sm leading-6 text-neutral-muted">
+          <strong className="text-brand-charcoal">Display order:</strong>{" "}
           Use the up and down arrows to arrange projects. The first three
           active projects will appear on the homepage.
         </p>
@@ -269,10 +268,10 @@ const FeaturedProjectsManager = () => {
           role="status"
           className={`rounded-lg border px-4 py-3 text-sm ${
             messageType === "error"
-              ? "border-red-200 bg-red-50 text-red-700"
+              ? "border-brand-red/30 bg-brand-red/10 text-brand-red"
               : messageType === "success"
                 ? "border-green-200 bg-green-50 text-green-700"
-                : "border-[#E8E1DA] bg-white text-[#71696A]"
+                : "border-neutral-border bg-neutral-white text-neutral-muted"
           }`}
         >
           {message}
@@ -281,21 +280,21 @@ const FeaturedProjectsManager = () => {
 
       {/* Empty state */}
       {projects.length === 0 && (
-        <div className="rounded-2xl border-2 border-dashed border-[#E8E1DA] bg-white px-6 py-16 text-center">
-          <ImageIcon size={38} className="mx-auto text-[#CB8E35]" />
+        <div className="rounded-2xl border-2 border-dashed border-neutral-border bg-neutral-white px-6 py-16 text-center">
+          <ImageIcon size={38} className="mx-auto text-brand-gold" />
 
-          <h3 className="mt-4 font-heading text-lg font-semibold text-[#1B1719]">
+          <h3 className="mt-4 font-heading text-lg font-semibold text-brand-charcoal">
             No projects added yet
           </h3>
 
-          <p className="mt-2 text-sm text-[#71696A]">
+          <p className="mt-2 text-sm text-neutral-muted">
             Add your first project to showcase it on the homepage.
           </p>
 
           <button
             type="button"
             onClick={addProject}
-            className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#1B1719] px-5 py-3 text-sm font-semibold text-white hover:bg-[#CB8E35] hover:text-[#1B1719]"
+            className="mt-5 inline-flex items-center gap-2 rounded-lg bg-brand-charcoal px-5 py-3 text-sm font-semibold text-neutral-white hover:bg-brand-gold hover:text-brand-charcoal"
           >
             <Plus size={17} />
             Add First Project
@@ -308,15 +307,15 @@ const FeaturedProjectsManager = () => {
         {projects.map((project, index) => (
           <div
             key={project.id}
-            className="overflow-hidden rounded-2xl border border-[#E8E1DA] bg-white"
+            className="overflow-hidden rounded-2xl border border-neutral-border bg-neutral-white"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8E1DA] px-5 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-border px-5 py-4">
               <div>
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#CB8E35]">
+                <span className="text-xs font-semibold uppercase tracking-wider text-brand-gold">
                   Project {String(index + 1).padStart(2, "0")}
                 </span>
 
-                <p className="mt-1 text-sm font-semibold text-[#1B1719]">
+                <p className="mt-1 text-sm font-semibold text-brand-charcoal">
                   {project.title || "Untitled Project"}
                 </p>
               </div>
@@ -327,7 +326,7 @@ const FeaturedProjectsManager = () => {
                   onClick={() => moveProject(index, -1)}
                   disabled={index === 0}
                   title="Move project up"
-                  className="rounded-lg border border-[#E8E1DA] p-2 text-[#71696A] hover:bg-[#F7F6F3] disabled:opacity-30"
+                  className="rounded-lg border border-neutral-border p-2 text-neutral-muted hover:bg-brand-offwhite disabled:opacity-30"
                 >
                   <ArrowUp size={17} />
                 </button>
@@ -337,7 +336,7 @@ const FeaturedProjectsManager = () => {
                   onClick={() => moveProject(index, 1)}
                   disabled={index === projects.length - 1}
                   title="Move project down"
-                  className="rounded-lg border border-[#E8E1DA] p-2 text-[#71696A] hover:bg-[#F7F6F3] disabled:opacity-30"
+                  className="rounded-lg border border-neutral-border p-2 text-neutral-muted hover:bg-brand-offwhite disabled:opacity-30"
                 >
                   <ArrowDown size={17} />
                 </button>
@@ -346,7 +345,7 @@ const FeaturedProjectsManager = () => {
                   type="button"
                   onClick={() => deleteProject(project.id)}
                   title="Delete project"
-                  className="rounded-lg border border-red-200 p-2 text-red-600 hover:bg-red-50"
+                  className="rounded-lg border border-brand-red/30 p-2 text-brand-red hover:bg-brand-red/10"
                 >
                   <Trash2 size={17} />
                 </button>
@@ -357,7 +356,7 @@ const FeaturedProjectsManager = () => {
 
               {/* Image preview and upload */}
               <div className="space-y-3">
-                <div className="relative h-52 overflow-hidden rounded-xl bg-[#F7F6F3]">
+                <div className="relative h-52 overflow-hidden rounded-xl bg-brand-offwhite">
                   {project.image ? (
                     <img
                       src={project.image}
@@ -365,21 +364,21 @@ const FeaturedProjectsManager = () => {
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <div className="flex h-full flex-col items-center justify-center text-[#71696A]">
+                    <div className="flex h-full flex-col items-center justify-center text-neutral-muted">
                       <ImageIcon size={34} />
                       <span className="mt-2 text-xs">No image uploaded</span>
                     </div>
                   )}
 
                   {uploadingId === project.id && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-sm font-medium text-white">
+                    <div className="absolute inset-0 flex items-center justify-center bg-brand-charcoal/60 text-sm font-medium text-neutral-white">
                       <LoaderCircle className="mr-2 animate-spin" size={20} />
                       Uploading...
                     </div>
                   )}
                 </div>
 
-                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#CB8E35] px-4 py-3 text-sm font-semibold text-[#1B1719] transition hover:bg-[#CB8E35]/10">
+                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-brand-gold px-4 py-3 text-sm font-semibold text-brand-charcoal transition hover:bg-brand-gold/10">
                   <Upload size={17} />
                   {project.image ? "Replace Image" : "Upload Image"}
 
@@ -396,7 +395,7 @@ const FeaturedProjectsManager = () => {
                   />
                 </label>
 
-                <p className="text-center text-xs text-[#71696A]">
+                <p className="text-center text-xs text-neutral-muted">
                   JPG, PNG, WEBP or AVIF. Maximum 5 MB.
                 </p>
               </div>
@@ -405,7 +404,7 @@ const FeaturedProjectsManager = () => {
               <div className="grid grid-cols-1 content-start gap-4 sm:grid-cols-2">
 
                 <label className="block sm:col-span-2">
-                  <span className="mb-1.5 block text-sm font-medium text-[#1B1719]">
+                  <span className="mb-1.5 block text-sm font-medium text-brand-charcoal">
                     Project Title *
                   </span>
                   <input
@@ -415,12 +414,12 @@ const FeaturedProjectsManager = () => {
                       updateProject(project.id, "title", event.target.value)
                     }
                     placeholder="e.g. Residential Solar Installation"
-                    className="w-full rounded-lg border border-[#E8E1DA] px-3 py-2.5 text-sm outline-none transition focus:border-[#CB8E35]"
+                    className="w-full rounded-lg border border-neutral-border px-3 py-2.5 text-sm outline-none transition focus:border-brand-gold"
                   />
                 </label>
 
                 <label className="block">
-                  <span className="mb-1.5 block text-sm font-medium text-[#1B1719]">
+                  <span className="mb-1.5 block text-sm font-medium text-brand-charcoal">
                     Project Category *
                   </span>
                   <input
@@ -430,12 +429,12 @@ const FeaturedProjectsManager = () => {
                       updateProject(project.id, "category", event.target.value)
                     }
                     placeholder="e.g. Residential Solar"
-                    className="w-full rounded-lg border border-[#E8E1DA] px-3 py-2.5 text-sm outline-none transition focus:border-[#CB8E35]"
+                    className="w-full rounded-lg border border-neutral-border px-3 py-2.5 text-sm outline-none transition focus:border-brand-gold"
                   />
                 </label>
 
                 <label className="block">
-                  <span className="mb-1.5 block text-sm font-medium text-[#1B1719]">
+                  <span className="mb-1.5 block text-sm font-medium text-brand-charcoal">
                     Project Location
                   </span>
                   <input
@@ -445,12 +444,12 @@ const FeaturedProjectsManager = () => {
                       updateProject(project.id, "location", event.target.value)
                     }
                     placeholder="e.g. Hyderabad, Telangana"
-                    className="w-full rounded-lg border border-[#E8E1DA] px-3 py-2.5 text-sm outline-none transition focus:border-[#CB8E35]"
+                    className="w-full rounded-lg border border-neutral-border px-3 py-2.5 text-sm outline-none transition focus:border-brand-gold"
                   />
                 </label>
 
                 <label className="block sm:col-span-2">
-                  <span className="mb-1.5 block text-sm font-medium text-[#1B1719]">
+                  <span className="mb-1.5 block text-sm font-medium text-brand-charcoal">
                     Short Description
                   </span>
                   <textarea
@@ -460,12 +459,12 @@ const FeaturedProjectsManager = () => {
                       updateProject(project.id, "description", event.target.value)
                     }
                     placeholder="Briefly describe the project."
-                    className="w-full resize-y rounded-lg border border-[#E8E1DA] px-3 py-2.5 text-sm outline-none transition focus:border-[#CB8E35]"
+                    className="w-full resize-y rounded-lg border border-neutral-border px-3 py-2.5 text-sm outline-none transition focus:border-brand-gold"
                   />
                 </label>
 
                 <label className="block sm:col-span-2">
-                  <span className="mb-1.5 block text-sm font-medium text-[#1B1719]">
+                  <span className="mb-1.5 block text-sm font-medium text-brand-charcoal">
                     Image Description (Alt Text)
                   </span>
                   <input
@@ -475,12 +474,12 @@ const FeaturedProjectsManager = () => {
                       updateProject(project.id, "alt", event.target.value)
                     }
                     placeholder="Describe what is visible in the image."
-                    className="w-full rounded-lg border border-[#E8E1DA] px-3 py-2.5 text-sm outline-none transition focus:border-[#CB8E35]"
+                    className="w-full rounded-lg border border-neutral-border px-3 py-2.5 text-sm outline-none transition focus:border-brand-gold"
                   />
                 </label>
 
                 <label className="block sm:col-span-2">
-                  <span className="mb-1.5 block text-sm font-medium text-[#1B1719]">
+                  <span className="mb-1.5 block text-sm font-medium text-brand-charcoal">
                     Project Page Link
                   </span>
                   <input
@@ -490,11 +489,11 @@ const FeaturedProjectsManager = () => {
                       updateProject(project.id, "link", event.target.value)
                     }
                     placeholder="/projects"
-                    className="w-full rounded-lg border border-[#E8E1DA] px-3 py-2.5 text-sm outline-none transition focus:border-[#CB8E35]"
+                    className="w-full rounded-lg border border-neutral-border px-3 py-2.5 text-sm outline-none transition focus:border-brand-gold"
                   />
                 </label>
 
-                <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-[#1B1719] sm:col-span-2">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-brand-charcoal sm:col-span-2">
                   <input
                     type="checkbox"
                     checked={project.isActive !== false}
@@ -505,7 +504,7 @@ const FeaturedProjectsManager = () => {
                         event.target.checked
                       )
                     }
-                    className="h-4 w-4 accent-[#CB8E35]"
+                    className="h-4 w-4 accent-brand-gold"
                   />
                   Display this project on the homepage
                 </label>
@@ -517,12 +516,12 @@ const FeaturedProjectsManager = () => {
 
       {/* Bottom save button */}
       {projects.length > 0 && (
-        <div className="flex justify-end border-t border-[#E8E1DA] pt-5">
+        <div className="flex justify-end border-t border-neutral-border pt-5">
           <button
             type="button"
             onClick={saveProjects}
             disabled={saving || uploadingId !== null}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#1B1719] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#CB8E35] hover:text-[#1B1719] disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-lg bg-brand-charcoal px-6 py-3 text-sm font-semibold text-neutral-white transition hover:bg-brand-gold hover:text-brand-charcoal disabled:opacity-50"
           >
             {saving ? (
               <LoaderCircle size={18} className="animate-spin" />

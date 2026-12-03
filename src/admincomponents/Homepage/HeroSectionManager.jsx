@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 
 import {
@@ -21,7 +20,7 @@ import {
   EyeOff,
   LoaderCircle,
   Plus,
-  RefreshCw
+  RefreshCw,
 } from "lucide-react";
 
 import { db } from "../../firebase/firebase";
@@ -48,10 +47,10 @@ const EMPTY_FORM = {
 };
 
 const inputClass =
-  "mt-2 w-full rounded-lg border border-[#E8E1DA] bg-white px-4 py-3 text-sm text-[#1B1719] outline-none transition placeholder:text-[#A49B97] focus:border-[#CB8E35] focus:ring-2 focus:ring-[#CB8E35]/15";
+  "mt-2 w-full rounded-lg border border-neutral-border bg-neutral-white px-4 py-3 text-sm text-brand-charcoal outline-none transition placeholder:text-neutral-muted/70 focus:border-brand-gold focus:ring-2 focus:ring-brand-gold/15";
 
 const labelClass =
-  "block text-sm font-semibold text-[#1B1719]";
+  "block text-sm font-semibold text-brand-charcoal";
 
 const HeroSectionManager = () => {
   const [slides, setSlides] = useState([]);
@@ -329,15 +328,15 @@ const HeroSectionManager = () => {
       {/* PAGE HEADING */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#CB8E35]">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-gold">
             Homepage Management
           </p>
 
-          <h1 className="mt-2 font-heading text-3xl font-bold text-[#1B1719]">
+          <h1 className="mt-2 font-heading text-3xl font-bold text-brand-charcoal">
             Hero Section
           </h1>
 
-          <p className="mt-2 text-sm text-[#71696A]">
+          <p className="mt-2 text-sm text-neutral-muted">
             Manage homepage slideshow images, content and buttons.
           </p>
         </div>
@@ -345,7 +344,7 @@ const HeroSectionManager = () => {
         <button
           type="button"
           onClick={handleNewSlide}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#1B1719] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#342B2E]"
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-charcoal px-5 py-3 text-sm font-semibold text-neutral-white transition hover:bg-brand-charcoal/90"
         >
           <Plus size={17} />
           Add New Slide
@@ -354,7 +353,7 @@ const HeroSectionManager = () => {
 
       {/* STATUS MESSAGES */}
       {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="rounded-lg border border-brand-red/30 bg-brand-red/10 px-4 py-3 text-sm text-brand-red">
           {error}
         </div>
       )}
@@ -371,21 +370,21 @@ const HeroSectionManager = () => {
         {/* FORM */}
         <form
           onSubmit={handleSave}
-          className="space-y-6 rounded-xl border border-[#E8E1DA] bg-white p-5 sm:p-7"
+          className="space-y-6 rounded-xl border border-neutral-border bg-neutral-white p-5 sm:p-7"
         >
-          <div className="flex items-center justify-between border-b border-[#E8E1DA] pb-4">
+          <div className="flex items-center justify-between border-b border-neutral-border pb-4">
             <div>
-              <h2 className="font-heading text-xl font-semibold text-[#1B1719]">
+              <h2 className="font-heading text-xl font-semibold text-brand-charcoal">
                 {editingId ? "Edit Hero Slide" : "Create Hero Slide"}
               </h2>
 
-              <p className="mt-1 text-xs text-[#71696A]">
+              <p className="mt-1 text-xs text-neutral-muted">
                 Enter the content displayed on the homepage.
               </p>
             </div>
 
             {editingId && (
-              <span className="rounded-full bg-[#CB8E35]/15 px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#93601F]">
+              <span className="rounded-full bg-brand-gold/15 px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-brand-gold">
                 Editing
               </span>
             )}
@@ -397,7 +396,7 @@ const HeroSectionManager = () => {
               Background Image
             </label>
 
-            <div className="mt-2 overflow-hidden rounded-xl border border-dashed border-[#D8C9B6] bg-[#F7F6F3]">
+            <div className="mt-2 overflow-hidden rounded-xl border border-dashed border-neutral-border bg-brand-offwhite">
               {form.imageUrl ? (
                 <div className="relative">
                   <img
@@ -411,7 +410,7 @@ const HeroSectionManager = () => {
                     onClick={() =>
                       updateField("imageUrl", "")
                     }
-                    className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-[#1B1719]/80 text-white transition hover:bg-red-600"
+                    className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-brand-charcoal/80 text-neutral-white transition hover:bg-brand-red"
                     aria-label="Remove selected image"
                   >
                     <X size={17} />
@@ -422,19 +421,19 @@ const HeroSectionManager = () => {
                   {uploading ? (
                     <LoaderCircle
                       size={32}
-                      className="animate-spin text-[#CB8E35]"
+                      className="animate-spin text-brand-gold"
                     />
                   ) : (
-                    <ImagePlus size={34} className="text-[#CB8E35]" />
+                    <ImagePlus size={34} className="text-brand-gold" />
                   )}
 
-                  <span className="mt-3 text-sm font-semibold text-[#1B1719]">
+                  <span className="mt-3 text-sm font-semibold text-brand-charcoal">
                     {uploading
                       ? "Uploading image..."
                       : "Click to upload a hero image"}
                   </span>
 
-                  <span className="mt-1 text-xs text-[#71696A]">
+                  <span className="mt-1 text-xs text-neutral-muted">
                     JPG, PNG, WEBP or AVIF · Maximum 5 MB
                   </span>
 
@@ -449,7 +448,7 @@ const HeroSectionManager = () => {
               )}
 
               {form.imageUrl && (
-                <label className="flex cursor-pointer items-center justify-center gap-2 border-t border-[#E8E1DA] px-4 py-3 text-sm font-semibold text-[#94601E] hover:bg-[#CB8E35]/10">
+                <label className="flex cursor-pointer items-center justify-center gap-2 border-t border-neutral-border px-4 py-3 text-sm font-semibold text-brand-gold hover:bg-brand-gold/10">
                   <ImagePlus size={17} />
                   {uploading ? "Uploading..." : "Change Image"}
 
@@ -535,8 +534,8 @@ const HeroSectionManager = () => {
           </div>
 
           {/* PRIMARY BUTTON */}
-          <div className="space-y-4 rounded-xl bg-[#F7F6F3] p-4">
-            <h3 className="font-heading text-base font-semibold text-[#1B1719]">
+          <div className="space-y-4 rounded-xl bg-brand-offwhite p-4">
+            <h3 className="font-heading text-base font-semibold text-brand-charcoal">
               Primary Button
             </h3>
 
@@ -571,8 +570,8 @@ const HeroSectionManager = () => {
           </div>
 
           {/* SECONDARY BUTTON */}
-          <div className="space-y-4 rounded-xl bg-[#F7F6F3] p-4">
-            <h3 className="font-heading text-base font-semibold text-[#1B1719]">
+          <div className="space-y-4 rounded-xl bg-brand-offwhite p-4">
+            <h3 className="font-heading text-base font-semibold text-brand-charcoal">
               Secondary Button
             </h3>
 
@@ -624,28 +623,28 @@ const HeroSectionManager = () => {
               />
             </div>
 
-            <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-[#E8E1DA] px-4 py-3">
+            <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-neutral-border px-4 py-3">
               <input
                 type="checkbox"
                 checked={form.isActive}
                 onChange={(event) =>
                   updateField("isActive", event.target.checked)
                 }
-                className="h-4 w-4 accent-[#CB8E35]"
+                className="h-4 w-4 accent-brand-gold"
               />
 
-              <span className="text-sm font-semibold text-[#1B1719]">
+              <span className="text-sm font-semibold text-brand-charcoal">
                 Display this slide
               </span>
             </label>
           </div>
 
           {/* FORM BUTTONS */}
-          <div className="flex flex-wrap gap-3 border-t border-[#E8E1DA] pt-5">
+          <div className="flex flex-wrap gap-3 border-t border-neutral-border pt-5">
             <button
               type="submit"
               disabled={saving || uploading}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#CB8E35] px-5 py-3 text-sm font-bold text-[#1B1719] transition hover:bg-[#B77D27] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand-gold px-5 py-3 text-sm font-bold text-brand-charcoal transition hover:bg-brand-gold/90 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {saving ? (
                 <LoaderCircle size={17} className="animate-spin" />
@@ -663,7 +662,7 @@ const HeroSectionManager = () => {
             <button
               type="button"
               onClick={handleCancel}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#E8E1DA] px-5 py-3 text-sm font-semibold text-[#71696A] transition hover:bg-[#F7F6F3]"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-neutral-border px-5 py-3 text-sm font-semibold text-neutral-muted transition hover:bg-brand-offwhite"
             >
               <X size={17} />
               Clear Form
@@ -674,16 +673,16 @@ const HeroSectionManager = () => {
         {/* LIVE PREVIEW */}
         <div className="space-y-4 xl:sticky xl:top-6">
           <div>
-            <h2 className="font-heading text-lg font-semibold text-[#1B1719]">
+            <h2 className="font-heading text-lg font-semibold text-brand-charcoal">
               Slide Preview
             </h2>
 
-            <p className="mt-1 text-xs text-[#71696A]">
+            <p className="mt-1 text-xs text-neutral-muted">
               Approximate preview of the public hero content.
             </p>
           </div>
 
-          <div className="relative min-h-[340px] overflow-hidden rounded-xl bg-[#1B1719] text-white shadow-sm">
+          <div className="relative min-h-[340px] overflow-hidden rounded-xl bg-brand-charcoal text-neutral-white shadow-sm">
             {form.imageUrl && (
               <img
                 src={getOptimizedImageUrl(form.imageUrl, 900)}
@@ -692,37 +691,37 @@ const HeroSectionManager = () => {
               />
             )}
 
-            <div className="absolute inset-0 bg-gradient-to-r from-[#1B1719]/95 via-[#1B1719]/70 to-[#1B1719]/30" />
+            <div className="absolute inset-0 bg-gradient-to-r from-brand-charcoal/95 via-brand-charcoal/70 to-brand-charcoal/30" />
 
             <div className="relative flex min-h-[340px] flex-col justify-center p-6 sm:p-8">
-              <p className="mb-4 text-[10px] font-bold uppercase tracking-[0.2em] text-[#E2B15E]">
+              <p className="mb-4 text-[10px] font-bold uppercase tracking-[0.2em] text-brand-gold">
                 {form.eyebrow || "YOUR SMALL LABEL"}
               </p>
 
-              <h3 className="font-heading text-3xl font-bold leading-tight">
+              <h3 className="font-heading text-3xl font-bold text-neutral-white/80">
                 {form.title || "Your main heading"}
 
                 {form.highlight && (
-                  <span className="mt-1 block text-[#CB8E35]">
+                  <span className="mt-1 block text-brand-gold">
                     {form.highlight}
                   </span>
                 )}
               </h3>
 
-              <p className="mt-4 max-w-sm text-sm leading-6 text-white/80">
+              <p className="mt-4 max-w-sm text-sm leading-6 text-neutral-white/80">
                 {form.description ||
                   "Your slide description will appear here."}
               </p>
 
               <div className="mt-6 flex flex-wrap gap-2">
                 {form.primaryButtonText && (
-                  <span className="rounded-md bg-[#CB8E35] px-3 py-2 text-xs font-semibold text-[#1B1719]">
+                  <span className="rounded-md bg-brand-gold px-3 py-2 text-xs font-semibold text-brand-charcoal">
                     {form.primaryButtonText}
                   </span>
                 )}
 
                 {form.secondaryButtonText && (
-                  <span className="rounded-md border border-white/50 px-3 py-2 text-xs font-semibold text-white">
+                  <span className="rounded-md border border-neutral-white/50 px-3 py-2 text-xs font-semibold text-neutral-white">
                     {form.secondaryButtonText}
                   </span>
                 )}
@@ -730,7 +729,7 @@ const HeroSectionManager = () => {
             </div>
           </div>
 
-          <p className="text-xs leading-5 text-[#71696A]">
+          <p className="text-xs leading-5 text-neutral-muted">
             The public website uses its own responsive layout and slideshow
             animations. This preview is for checking your content and image.
           </p>
@@ -741,11 +740,11 @@ const HeroSectionManager = () => {
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="font-heading text-xl font-semibold text-[#1B1719]">
+            <h2 className="font-heading text-xl font-semibold text-brand-charcoal">
               Existing Hero Slides
             </h2>
 
-            <p className="mt-1 text-xs text-[#71696A]">
+            <p className="mt-1 text-xs text-neutral-muted">
               These slides are stored in the Firebase heroSlides collection.
             </p>
           </div>
@@ -754,7 +753,7 @@ const HeroSectionManager = () => {
             type="button"
             onClick={loadSlides}
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-lg border border-[#E8E1DA] bg-white px-3 py-2 text-xs font-semibold text-[#71696A] hover:bg-[#F7F6F3]"
+            className="inline-flex items-center gap-2 rounded-lg border border-neutral-border bg-neutral-white px-3 py-2 text-xs font-semibold text-neutral-muted hover:bg-brand-offwhite"
           >
             <RefreshCw
               size={14}
@@ -765,24 +764,24 @@ const HeroSectionManager = () => {
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center rounded-xl border border-[#E8E1DA] bg-white p-12">
-            <LoaderCircle className="animate-spin text-[#CB8E35]" />
-            <span className="ml-3 text-sm text-[#71696A]">
+          <div className="flex items-center justify-center rounded-xl border border-neutral-border bg-neutral-white p-12">
+            <LoaderCircle className="animate-spin text-brand-gold" />
+            <span className="ml-3 text-sm text-neutral-muted">
               Loading slides...
             </span>
           </div>
         ) : slides.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#D8D0C8] bg-white p-10 text-center">
+          <div className="rounded-xl border border-dashed border-neutral-border bg-neutral-white p-10 text-center">
             <ImagePlus
               size={32}
-              className="mx-auto text-[#CB8E35]"
+              className="mx-auto text-brand-gold"
             />
 
-            <h3 className="mt-3 font-heading font-semibold text-[#1B1719]">
+            <h3 className="mt-3 font-heading font-semibold text-brand-charcoal">
               No hero slides found
             </h3>
 
-            <p className="mt-1 text-sm text-[#71696A]">
+            <p className="mt-1 text-sm text-neutral-muted">
               Create your first slide using the form above.
             </p>
           </div>
@@ -791,9 +790,9 @@ const HeroSectionManager = () => {
             {slides.map((slide) => (
               <article
                 key={slide.id}
-                className="overflow-hidden rounded-xl border border-[#E8E1DA] bg-white"
+                className="overflow-hidden rounded-xl border border-neutral-border bg-neutral-white"
               >
-                <div className="relative h-44 bg-[#F7F6F3]">
+                <div className="relative h-44 bg-brand-offwhite">
                   {slide.imageUrl && (
                     <img
                       src={getOptimizedImageUrl(slide.imageUrl, 700)}
@@ -806,39 +805,39 @@ const HeroSectionManager = () => {
                     className={`absolute left-3 top-3 rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wide ${
                       slide.isActive
                         ? "bg-green-100 text-green-800"
-                        : "bg-gray-100 text-gray-600"
+                        : "bg-brand-offwhite text-neutral-muted"
                     }`}
                   >
                     {slide.isActive ? "Active" : "Inactive"}
                   </span>
 
-                  <span className="absolute right-3 top-3 rounded-full bg-[#1B1719]/80 px-3 py-1 text-[10px] font-semibold text-white">
+                  <span className="absolute right-3 top-3 rounded-full bg-brand-charcoal/80 px-3 py-1 text-[10px] font-semibold text-neutral-white">
                     Order: {slide.sortOrder || 0}
                   </span>
                 </div>
 
                 <div className="p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#A66B20]">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-brand-gold">
                     {slide.eyebrow || "OCTA8 SPACES"}
                   </p>
 
-                  <h3 className="mt-2 font-heading text-lg font-semibold text-[#1B1719]">
+                  <h3 className="mt-2 font-heading text-lg font-semibold text-brand-charcoal">
                     {slide.title}
                   </h3>
 
-                  <p className="text-sm font-semibold text-[#CB8E35]">
+                  <p className="text-sm font-semibold text-brand-gold">
                     {slide.highlight}
                   </p>
 
-                  <p className="mt-2 line-clamp-2 text-xs leading-5 text-[#71696A]">
+                  <p className="mt-2 line-clamp-2 text-xs leading-5 text-neutral-muted">
                     {slide.description}
                   </p>
 
-                  <div className="mt-4 flex flex-wrap gap-2 border-t border-[#E8E1DA] pt-4">
+                  <div className="mt-4 flex flex-wrap gap-2 border-t border-neutral-border pt-4">
                     <button
                       type="button"
                       onClick={() => handleEdit(slide)}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-[#E8E1DA] px-3 py-2 text-xs font-semibold text-[#1B1719] hover:bg-[#F7F6F3]"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-neutral-border px-3 py-2 text-xs font-semibold text-brand-charcoal hover:bg-brand-offwhite"
                     >
                       <Pencil size={13} />
                       Edit
@@ -847,7 +846,7 @@ const HeroSectionManager = () => {
                     <button
                       type="button"
                       onClick={() => handleToggleActive(slide)}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-[#E8E1DA] px-3 py-2 text-xs font-semibold text-[#1B1719] hover:bg-[#F7F6F3]"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-neutral-border px-3 py-2 text-xs font-semibold text-brand-charcoal hover:bg-brand-offwhite"
                     >
                       {slide.isActive ? (
                         <EyeOff size={13} />
@@ -860,7 +859,7 @@ const HeroSectionManager = () => {
                     <button
                       type="button"
                       onClick={() => handleDelete(slide)}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-red-200 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-brand-red/30 px-3 py-2 text-xs font-semibold text-brand-red hover:bg-brand-red/10"
                     >
                       <Trash2 size={13} />
                       Delete

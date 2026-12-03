@@ -11,27 +11,27 @@ const AdminLogin = ({ error, onLogin, loading }) => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F7F6F3] px-4 py-10">
-      <div className="w-full max-w-md rounded-2xl border border-[#E8E1DA] bg-white p-7 shadow-sm sm:p-9">
+    <div className="flex min-h-screen items-center justify-center bg-brand-offwhite px-4 py-10">
+      <div className="w-full max-w-md rounded-2xl border border-neutral-border bg-neutral-white p-7 shadow-sm sm:p-9">
 
         {/* LOGIN HEADER */}
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#1B1719]">
+          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-charcoal">
             <ShieldCheck
               size={30}
-              className="text-[#CB8E35]"
+              className="text-brand-gold"
             />
           </div>
 
-          <p className="font-heading text-xl font-bold tracking-wide text-[#1B1719]">
+          <p className="font-heading text-xl font-bold tracking-wide text-brand-charcoal">
             OCTA8 SPACES
           </p>
 
-          <h1 className="mt-3 font-heading text-2xl font-semibold text-[#1B1719]">
+          <h1 className="mt-3 font-heading text-2xl font-semibold text-brand-charcoal">
             Admin Sign In
           </h1>
 
-          <p className="mt-2 text-sm leading-6 text-[#71696A]">
+          <p className="mt-2 text-sm leading-6 text-neutral-muted">
             Sign in to manage your website content.
           </p>
         </div>
@@ -42,7 +42,7 @@ const AdminLogin = ({ error, onLogin, loading }) => {
           className="space-y-5"
         >
           <div>
-            <label className="mb-2 block text-sm font-semibold text-[#1B1719]">
+            <label className="mb-2 block text-sm font-semibold text-brand-charcoal">
               Email Address
             </label>
 
@@ -55,12 +55,12 @@ const AdminLogin = ({ error, onLogin, loading }) => {
                 setEmail(event.target.value)
               }
               placeholder="Enter your email"
-              className="w-full rounded-lg border border-[#E8E1DA] px-4 py-3 text-sm outline-none transition focus:border-[#CB8E35] focus:ring-2 focus:ring-[#CB8E35]/15"
+              className="w-full rounded-lg border border-neutral-border px-4 py-3 text-sm outline-none transition focus:border-brand-gold focus:ring-2 focus:ring-brand-gold/15"
             />
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-semibold text-[#1B1719]">
+            <label className="mb-2 block text-sm font-semibold text-brand-charcoal">
               Password
             </label>
 
@@ -73,12 +73,12 @@ const AdminLogin = ({ error, onLogin, loading }) => {
                 setPassword(event.target.value)
               }
               placeholder="Enter your password"
-              className="w-full rounded-lg border border-[#E8E1DA] px-4 py-3 text-sm outline-none transition focus:border-[#CB8E35] focus:ring-2 focus:ring-[#CB8E35]/15"
+              className="w-full rounded-lg border border-neutral-border px-4 py-3 text-sm outline-none transition focus:border-brand-gold focus:ring-2 focus:ring-brand-gold/15"
             />
           </div>
 
           {error && (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm leading-5 text-red-700">
+            <div className="rounded-lg border border-brand-red/30 bg-brand-red/10 px-4 py-3 text-sm leading-5 text-brand-red">
               {error}
             </div>
           )}
@@ -86,7 +86,7 @@ const AdminLogin = ({ error, onLogin, loading }) => {
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#1B1719] px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-[#342B2E] disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-charcoal px-4 py-3.5 text-sm font-semibold text-neutral-white transition hover:bg-brand-charcoal/90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading && (
               <LoaderCircle
@@ -99,8 +99,8 @@ const AdminLogin = ({ error, onLogin, loading }) => {
           </button>
         </form>
 
-        <div className="mt-7 border-t border-[#E8E1DA] pt-5 text-center">
-          <p className="text-xs text-[#71696A]">
+        <div className="mt-7 border-t border-neutral-border pt-5 text-center">
+          <p className="text-xs text-neutral-muted">
             OCTA8 SPACES · Website Administration
           </p>
         </div>

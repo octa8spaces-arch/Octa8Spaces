@@ -123,8 +123,6 @@ const AchievementsSection = () => {
     fetchAchievements();
   }, []);
 
-  // Avoid briefly displaying default content before
-  // checking whether the section is disabled.
   if (loading) return null;
 
   if (content.isActive === false) return null;
@@ -139,27 +137,27 @@ const AchievementsSection = () => {
     <section
       id="achievements"
       aria-labelledby="achievements-heading"
-      className="relative overflow-hidden bg-[#F8F6F2] py-16 sm:py-20 lg:py-24"
+      className="relative overflow-hidden bg-brand-offwhite py-16 sm:py-20 lg:py-24"
     >
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 xl:px-8">
 
         {/* SECTION HEADING */}
         <div className="mx-auto mb-12 max-w-2xl text-center sm:mb-14">
 
-          <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-[#B47A24] sm:text-xs">
+          <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-brand-gold sm:text-xs">
             {content.eyebrow}
           </p>
 
           <h2
             id="achievements-heading"
-            className="font-heading text-3xl font-semibold tracking-tight text-[#211B1D] sm:text-4xl lg:text-[42px]"
+            className="font-heading text-3xl font-semibold tracking-tight text-brand-charcoal sm:text-4xl lg:text-[42px]"
           >
             {content.heading}
           </h2>
 
-          <div className="mx-auto mt-5 h-[2px] w-14 rounded-full bg-[#C78B31]" />
+          <div className="mx-auto mt-5 h-[2px] w-14 rounded-full bg-brand-gold" />
 
-          <p className="mx-auto mt-5 max-w-xl text-sm leading-7 text-[#71696A] sm:text-base">
+          <p className="mx-auto mt-5 max-w-xl text-sm leading-7 text-neutral-muted sm:text-base">
             {content.description}
           </p>
 
@@ -175,29 +173,29 @@ const AchievementsSection = () => {
             return (
               <div
                 key={stat.id || index}
-                className="group relative overflow-hidden rounded-xl border border-[#EAE5DF] bg-white p-7 text-center shadow-[0_3px_16px_rgba(33,27,29,0.035)] transition-all duration-300 hover:-translate-y-1 hover:border-[#D9B77F] hover:shadow-[0_12px_30px_rgba(33,27,29,0.07)] sm:p-8 lg:p-10"
+                className="group relative overflow-hidden rounded-xl border border-neutral-border bg-neutral-white p-7 text-center shadow-[0_3px_16px_rgba(27,23,25,0.035)] transition-all duration-300 hover:-translate-y-1 hover:border-brand-gold hover:shadow-[0_12px_30px_rgba(27,23,25,0.07)] sm:p-8 lg:p-10"
               >
 
                 {/* GOLD ACCENT */}
-                <div className="absolute left-1/2 top-0 h-[3px] w-12 -translate-x-1/2 rounded-b-full bg-[#C78B31] transition-all duration-300 group-hover:w-20" />
+                <div className="absolute left-1/2 top-0 h-[3px] w-12 -translate-x-1/2 rounded-b-full bg-brand-gold transition-all duration-300 group-hover:w-20" />
 
                 {/* ICON */}
-                <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-[#F8F2E8] text-[#B47A24] transition-colors duration-300 group-hover:bg-[#C78B31] group-hover:text-[#211B1D]">
+                <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-gold/10 text-brand-gold transition-colors duration-300 group-hover:bg-brand-gold group-hover:text-neutral-white">
                   <Icon size={22} strokeWidth={1.8} />
                 </div>
 
                 {/* NUMBER */}
-                <p className="font-heading text-4xl font-bold tracking-tight text-[#B47A24] sm:text-5xl">
+                <p className="font-heading text-4xl font-bold tracking-tight text-brand-gold sm:text-5xl">
                   {stat.value}
                 </p>
 
                 {/* TITLE */}
-                <h3 className="mt-4 font-heading text-base font-semibold leading-snug text-[#211B1D] sm:text-lg">
+                <h3 className="mt-4 font-heading text-base font-semibold leading-snug text-brand-charcoal sm:text-lg">
                   {stat.label}
                 </h3>
 
                 {/* DESCRIPTION */}
-                <p className="mx-auto mt-3 max-w-[260px] text-[13px] leading-6 text-[#81797A]">
+                <p className="mx-auto mt-3 max-w-[260px] text-[13px] leading-6 text-neutral-muted">
                   {stat.description}
                 </p>
 
@@ -209,7 +207,7 @@ const AchievementsSection = () => {
 
         {/* FOOTNOTE */}
         {content.footnote && (
-          <p className="mx-auto mt-7 max-w-3xl text-center text-[11px] leading-6 text-[#918888]">
+          <p className="mx-auto mt-7 max-w-3xl text-center text-[11px] leading-6 text-neutral-muted">
             {content.footnote}
           </p>
         )}

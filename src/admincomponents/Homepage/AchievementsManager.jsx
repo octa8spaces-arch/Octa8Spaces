@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 
 import {
@@ -67,11 +66,11 @@ const FormField = ({
   helpText,
 }) => {
   const commonClass =
-    "w-full rounded-lg border border-[#E8E1DA] bg-white px-4 py-3 text-sm text-[#211B1D] outline-none transition focus:border-[#C78B31] focus:ring-2 focus:ring-[#C78B31]/10";
+    "w-full rounded-lg border border-neutral-border bg-neutral-white px-4 py-3 text-sm text-brand-charcoal outline-none transition focus:border-brand-gold focus:ring-2 focus:ring-brand-gold/10";
 
   return (
     <div>
-      <label className="mb-2 block text-xs font-semibold text-[#393435]">
+      <label className="mb-2 block text-xs font-semibold text-brand-charcoal">
         {label}
       </label>
 
@@ -94,7 +93,7 @@ const FormField = ({
       )}
 
       {helpText && (
-        <p className="mt-1.5 text-[11px] text-[#918888]">
+        <p className="mt-1.5 text-[11px] text-neutral-muted">
           {helpText}
         </p>
       )}
@@ -342,7 +341,6 @@ const AchievementsManager = () => {
       setSuccess(
         "Achievements section saved successfully."
       );
-
     } catch (err) {
       console.error(
         "Error saving achievements:",
@@ -387,11 +385,11 @@ const AchievementsManager = () => {
     return (
       <div className="flex min-h-[350px] items-center justify-center">
         <LoaderCircle
-          className="animate-spin text-[#C78B31]"
+          className="animate-spin text-brand-gold"
           size={28}
         />
 
-        <span className="ml-3 text-sm text-[#71696A]">
+        <span className="ml-3 text-sm text-neutral-muted">
           Loading achievements...
         </span>
       </div>
@@ -409,15 +407,15 @@ const AchievementsManager = () => {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#B47A24]">
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-gold">
             Homepage Management
           </p>
 
-          <h1 className="mt-2 font-heading text-2xl font-bold text-[#211B1D] sm:text-3xl">
+          <h1 className="mt-2 font-heading text-2xl font-bold text-brand-charcoal sm:text-3xl">
             Achievements Section
           </h1>
 
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#71696A]">
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-neutral-muted">
             Manage your company achievements, statistics,
             section text and display order.
           </p>
@@ -435,7 +433,7 @@ const AchievementsManager = () => {
           className={`inline-flex w-fit items-center gap-2 rounded-lg border px-4 py-2.5 text-xs font-semibold transition ${
             content.isActive
               ? "border-green-200 bg-green-50 text-green-700"
-              : "border-red-200 bg-red-50 text-red-700"
+              : "border-brand-red/30 bg-brand-red/10 text-brand-red"
           }`}
         >
           {content.isActive ? (
@@ -453,7 +451,7 @@ const AchievementsManager = () => {
 
       {/* STATUS MESSAGES */}
       {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="rounded-lg border border-brand-red/30 bg-brand-red/10 px-4 py-3 text-sm text-brand-red">
           {error}
         </div>
       )}
@@ -465,14 +463,14 @@ const AchievementsManager = () => {
       )}
 
       {/* SECTION TEXT SETTINGS */}
-      <div className="rounded-xl border border-[#E8E1DA] bg-white p-5 sm:p-7">
+      <div className="rounded-xl border border-neutral-border bg-neutral-white p-5 sm:p-7">
 
         <div className="mb-6">
-          <h2 className="font-heading text-lg font-semibold text-[#211B1D]">
+          <h2 className="font-heading text-lg font-semibold text-brand-charcoal">
             Section Content
           </h2>
 
-          <p className="mt-1 text-xs text-[#918888]">
+          <p className="mt-1 text-xs text-neutral-muted">
             Edit the heading and introduction displayed above the achievement cards.
           </p>
         </div>
@@ -527,11 +525,11 @@ const AchievementsManager = () => {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 
           <div>
-            <h2 className="font-heading text-lg font-semibold text-[#211B1D]">
+            <h2 className="font-heading text-lg font-semibold text-brand-charcoal">
               Achievement Cards
             </h2>
 
-            <p className="mt-1 text-xs text-[#918888]">
+            <p className="mt-1 text-xs text-neutral-muted">
               Add, edit, reorder or remove achievement cards.
             </p>
           </div>
@@ -539,7 +537,7 @@ const AchievementsManager = () => {
           <button
             type="button"
             onClick={addStat}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#211B1D] px-4 py-3 text-xs font-semibold text-white transition hover:bg-[#393032]"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-charcoal px-4 py-3 text-xs font-semibold text-neutral-white transition hover:bg-brand-charcoal/90"
           >
             <Plus size={16} />
             Add Achievement
@@ -548,7 +546,6 @@ const AchievementsManager = () => {
         </div>
 
         {content.stats.map((stat, index) => {
-
           const SelectedIcon =
             iconOptions.find(
               (item) => item.value === stat.icon
@@ -557,24 +554,24 @@ const AchievementsManager = () => {
           return (
             <div
               key={stat.id}
-              className="overflow-hidden rounded-xl border border-[#E8E1DA] bg-white"
+              className="overflow-hidden rounded-xl border border-neutral-border bg-neutral-white"
             >
 
               {/* CARD HEADER */}
-              <div className="flex items-center justify-between border-b border-[#E8E1DA] bg-[#FCFBF9] px-4 py-4 sm:px-6">
+              <div className="flex items-center justify-between border-b border-neutral-border bg-brand-offwhite px-4 py-4 sm:px-6">
 
                 <div className="flex items-center gap-3">
 
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F8F2E8] text-[#B47A24]">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-gold/15 text-brand-gold">
                     <SelectedIcon size={19} />
                   </div>
 
                   <div>
-                    <p className="text-sm font-semibold text-[#211B1D]">
+                    <p className="text-sm font-semibold text-brand-charcoal">
                       Achievement {index + 1}
                     </p>
 
-                    <p className="text-[10px] text-[#918888]">
+                    <p className="text-[10px] text-neutral-muted">
                       {stat.label || "Untitled achievement"}
                     </p>
                   </div>
@@ -590,7 +587,7 @@ const AchievementsManager = () => {
                       moveStat(index, -1)
                     }
                     title="Move up"
-                    className="rounded-md p-2 text-[#71696A] hover:bg-[#F8F6F2] disabled:opacity-30"
+                    className="rounded-md p-2 text-neutral-muted hover:bg-neutral-white disabled:opacity-30"
                   >
                     <ChevronUp size={17} />
                   </button>
@@ -604,7 +601,7 @@ const AchievementsManager = () => {
                       moveStat(index, 1)
                     }
                     title="Move down"
-                    className="rounded-md p-2 text-[#71696A] hover:bg-[#F8F6F2] disabled:opacity-30"
+                    className="rounded-md p-2 text-neutral-muted hover:bg-neutral-white disabled:opacity-30"
                   >
                     <ChevronDown size={17} />
                   </button>
@@ -613,7 +610,7 @@ const AchievementsManager = () => {
                     type="button"
                     onClick={() => deleteStat(stat.id)}
                     title="Delete achievement"
-                    className="rounded-md p-2 text-red-500 transition hover:bg-red-50"
+                    className="rounded-md p-2 text-brand-red transition hover:bg-brand-red/10"
                   >
                     <Trash2 size={17} />
                   </button>
@@ -645,7 +642,7 @@ const AchievementsManager = () => {
 
                 {/* ICON SELECTOR */}
                 <div>
-                  <label className="mb-2 block text-xs font-semibold text-[#393435]">
+                  <label className="mb-2 block text-xs font-semibold text-brand-charcoal">
                     Achievement Icon
                   </label>
 
@@ -658,7 +655,7 @@ const AchievementsManager = () => {
                         event.target.value
                       )
                     }
-                    className="w-full rounded-lg border border-[#E8E1DA] bg-white px-4 py-3 text-sm text-[#211B1D] outline-none focus:border-[#C78B31] focus:ring-2 focus:ring-[#C78B31]/10"
+                    className="w-full rounded-lg border border-neutral-border bg-neutral-white px-4 py-3 text-sm text-brand-charcoal outline-none focus:border-brand-gold focus:ring-2 focus:ring-brand-gold/10"
                   >
                     {iconOptions.map((option) => (
                       <option
@@ -696,14 +693,14 @@ const AchievementsManager = () => {
       </div>
 
       {/* PREVIEW NOTE */}
-      <div className="rounded-lg border border-[#E8E1DA] bg-[#FCFBF9] p-4">
+      <div className="rounded-lg border border-neutral-border bg-brand-offwhite p-4">
         <div className="flex items-start gap-3">
           <GripVertical
             size={18}
-            className="mt-0.5 text-[#B47A24]"
+            className="mt-0.5 text-brand-gold"
           />
 
-          <p className="text-xs leading-6 text-[#71696A]">
+          <p className="text-xs leading-6 text-neutral-muted">
             The cards will appear on your homepage in the
             order shown above. Use the up and down arrows
             to rearrange them. Your changes are not published
@@ -713,13 +710,13 @@ const AchievementsManager = () => {
       </div>
 
       {/* ACTION BUTTONS */}
-      <div className="flex flex-col-reverse gap-3 border-t border-[#E8E1DA] pt-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col-reverse gap-3 border-t border-neutral-border pt-6 sm:flex-row sm:items-center sm:justify-between">
 
         <button
           type="button"
           onClick={handleReset}
           disabled={saving}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#E8E1DA] bg-white px-5 py-3 text-xs font-semibold text-[#71696A] transition hover:bg-[#F8F6F2] disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 rounded-lg border border-neutral-border bg-neutral-white px-5 py-3 text-xs font-semibold text-neutral-muted transition hover:bg-brand-offwhite disabled:opacity-50"
         >
           <RotateCcw size={15} />
           Reset Defaults
@@ -729,7 +726,7 @@ const AchievementsManager = () => {
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#C78B31] px-7 py-3 text-sm font-bold text-[#211B1D] shadow-sm transition hover:bg-[#B77D27] disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-gold px-7 py-3 text-sm font-bold text-brand-charcoal shadow-sm transition hover:bg-brand-gold/90 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {saving ? (
             <LoaderCircle

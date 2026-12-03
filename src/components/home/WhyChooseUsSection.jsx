@@ -1,4 +1,3 @@
-
 import React from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
@@ -43,7 +42,7 @@ const benefits = [
 
 const WhyChooseUsSection = () => {
   return (
-    <section className="relative isolate overflow-hidden bg-[#1B1719] py-24 sm:py-28 lg:py-32">
+    <section className="relative isolate overflow-hidden bg-brand-charcoal py-24 sm:py-28 lg:py-32">
 
       {/* Background image */}
       <div
@@ -55,10 +54,10 @@ const WhyChooseUsSection = () => {
       />
 
       {/* Dark overlay */}
-      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#1B1719]/95 via-[#1B1719]/85 to-[#1B1719]/65" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-brand-charcoal/95 via-brand-charcoal/85 to-brand-charcoal/65" />
 
       {/* Gold ambient highlight */}
-      <div className="pointer-events-none absolute -right-40 top-0 -z-10 h-96 w-96 rounded-full bg-[#CB8E35]/15 blur-[120px]" />
+      <div className="pointer-events-none absolute -right-40 top-0 -z-10 h-96 w-96 rounded-full bg-brand-gold/15 blur-[120px]" />
 
       <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
 
@@ -71,21 +70,21 @@ const WhyChooseUsSection = () => {
           className="max-w-3xl"
         >
           <div className="mb-5 flex items-center gap-3">
-            <span className="h-[2px] w-9 bg-[#CB8E35]" />
-            <span className="text-xs font-semibold uppercase tracking-[0.24em] text-[#E5B66B]">
+            <span className="h-[2px] w-9 bg-brand-gold" />
+            <span className="text-xs font-semibold uppercase tracking-[0.24em] text-brand-gold">
               The OCTA8 Advantage
             </span>
           </div>
 
-          <h2 className="font-heading text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl lg:text-[52px]">
+          <h2 className="font-heading text-3xl font-bold leading-tight tracking-tight text-neutral-white sm:text-4xl lg:text-[52px]">
             More than solutions.
             <br />
-            <span className="text-[#CB8E35]">
+            <span className="text-brand-gold">
               A commitment you can count on.
             </span>
           </h2>
 
-          <p className="mt-6 max-w-xl text-sm leading-7 text-white/70 sm:text-base">
+          <p className="mt-6 max-w-xl text-sm leading-7 text-neutral-white/70 sm:text-base">
             Every project begins with understanding your needs. We bring
             together thoughtful planning, quality-focused execution and
             customer support to deliver solutions that matter.
@@ -107,27 +106,27 @@ const WhyChooseUsSection = () => {
                   duration: 0.55,
                   delay: index * 0.1,
                 }}
-                className="group relative overflow-hidden rounded-2xl border border-white/15 bg-white/[0.07] p-6 backdrop-blur-md transition-all duration-300 hover:-translate-y-2 hover:border-[#CB8E35]/70 hover:bg-white/[0.12] sm:p-7"
+                className="group relative overflow-hidden rounded-2xl border border-neutral-white/15 bg-neutral-white/[0.07] p-6 backdrop-blur-md transition-all duration-300 hover:-translate-y-2 hover:border-brand-gold/70 hover:bg-neutral-white/[0.12] sm:p-7"
               >
                 <div className="flex items-start justify-between">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#CB8E35]/15 text-[#E5B66B] transition-colors duration-300 group-hover:bg-[#CB8E35] group-hover:text-[#1B1719]">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-gold/15 text-brand-gold transition-colors duration-300 group-hover:bg-brand-gold group-hover:text-brand-charcoal">
                     <Icon size={23} strokeWidth={1.7} />
                   </div>
 
-                  <span className="font-heading text-sm font-semibold tracking-widest text-white/35">
+                  <span className="font-heading text-sm font-semibold tracking-widest text-neutral-white/35">
                     {benefit.number}
                   </span>
                 </div>
 
-                <h3 className="mt-9 font-heading text-xl font-semibold text-white">
+                <h3 className="mt-9 font-heading text-xl font-semibold text-neutral-white">
                   {benefit.title}
                 </h3>
 
-                <p className="mt-3 text-sm leading-6 text-white/65">
+                <p className="mt-3 text-sm leading-6 text-neutral-white/65">
                   {benefit.description}
                 </p>
 
-                <div className="mt-7 h-[2px] w-10 bg-[#CB8E35] transition-all duration-300 group-hover:w-16" />
+                <div className="mt-7 h-[2px] w-10 bg-brand-gold transition-all duration-300 group-hover:w-16" />
               </motion.div>
             );
           })}
@@ -139,15 +138,15 @@ const WhyChooseUsSection = () => {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5 }}
-          className="mt-12 flex flex-col items-start justify-between gap-5 border-t border-white/20 pt-8 sm:flex-row sm:items-center"
+          className="mt-12 flex flex-col items-start justify-between gap-5 border-t border-neutral-white/20 pt-8 sm:flex-row sm:items-center"
         >
-          <p className="max-w-xl text-sm leading-6 text-white/75 sm:text-base">
+          <p className="max-w-xl text-sm leading-6 text-neutral-white/75 sm:text-base">
             Have a project in mind? Let's find the right solution together.
           </p>
 
           <Link
             to="/contact"
-            className="inline-flex items-center gap-3 rounded-full bg-[#CB8E35] px-7 py-3.5 text-sm font-semibold text-[#1B1719] transition-all duration-300 hover:bg-white"
+            className="inline-flex items-center gap-3 rounded-full bg-brand-gold px-7 py-3.5 text-sm font-semibold text-brand-charcoal transition-all duration-300 hover:bg-neutral-white"
           >
             Start a Conversation
             <ArrowUpRight size={18} />

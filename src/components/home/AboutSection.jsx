@@ -5,6 +5,10 @@ import { ArrowUpRight } from "lucide-react";
 
 import { db } from "../../firebase/firebase";
 
+// --------------------------------------------------
+// DEFAULT ABOUT CARDS
+// --------------------------------------------------
+
 const DEFAULT_CARDS = [
   {
     id: "solar",
@@ -23,6 +27,10 @@ const DEFAULT_CARDS = [
     link: "#business-verticals",
   },
 ];
+
+// --------------------------------------------------
+// ABOUT SECTION
+// --------------------------------------------------
 
 export default function AboutSection() {
   const [cards, setCards] = useState(DEFAULT_CARDS);
@@ -55,15 +63,19 @@ export default function AboutSection() {
     };
   }, []);
 
+  // --------------------------------------------------
+  // BRAND CARD COLORS
+  // --------------------------------------------------
+
   const cardColors = [
-    "bg-[#CB8E35]",
-    "bg-[#1B1719]",
+    "bg-brand-gold",
+    "bg-brand-charcoal",
   ];
 
   return (
     <section
       id="about"
-      className="overflow-hidden bg-[#F7F6F3] py-20 sm:py-24 lg:py-28"
+      className="overflow-hidden bg-brand-offwhite py-20 sm:py-24 lg:py-28"
     >
       <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
 
@@ -71,18 +83,18 @@ export default function AboutSection() {
         <div className="max-w-4xl">
 
           <div className="mb-5 flex items-center gap-3">
-            <span className="h-[2px] w-9 bg-[#CB8E35]" />
+            <span className="h-[2px] w-9 bg-brand-gold" />
 
-            <span className="font-sans text-xs font-semibold uppercase tracking-[0.22em] text-[#71696A]">
+            <span className="font-sans text-xs font-semibold uppercase tracking-[0.22em] text-neutral-muted">
               ABOUT OCTA8 SPACES
             </span>
           </div>
 
-          <h2 className="max-w-4xl font-heading text-4xl font-bold leading-[1.13] tracking-tight text-[#1B1719] sm:text-5xl lg:text-[3.7rem]">
+          <h2 className="max-w-4xl font-heading text-4xl font-bold leading-[1.13] tracking-tight text-brand-charcoal sm:text-5xl lg:text-[3.7rem]">
             Solutions that power progress and transform spaces.
           </h2>
 
-          <div className="mt-6 max-w-2xl space-y-3 font-sans text-sm leading-7 text-[#71696A] sm:text-base">
+          <div className="mt-6 max-w-2xl space-y-3 font-sans text-sm leading-7 text-neutral-muted sm:text-base">
             <p>
               At OCTA8 SPACES, we bring together reliable solar
               energy and thoughtful interior solutions to create
@@ -114,9 +126,9 @@ export default function AboutSection() {
                 {/* IMAGE AREA */}
                 <div className="relative flex flex-1 items-center justify-center">
 
-                  <div className="absolute h-[230px] w-[230px] rounded-full border border-white/20 sm:h-[270px] sm:w-[270px]" />
+                  <div className="absolute h-[230px] w-[230px] rounded-full border border-neutral-white/20 sm:h-[270px] sm:w-[270px]" />
 
-                  <div className="relative h-[205px] w-[205px] overflow-hidden rounded-full border-[7px] border-white/20 shadow-2xl transition-transform duration-500 group-hover:scale-105 sm:h-[245px] sm:w-[245px]">
+                  <div className="relative h-[205px] w-[205px] overflow-hidden rounded-full border-[7px] border-neutral-white/20 shadow-2xl transition-transform duration-500 group-hover:scale-105 sm:h-[245px] sm:w-[245px]">
 
                     {card.image ? (
                       <img
@@ -126,7 +138,7 @@ export default function AboutSection() {
                         loading="lazy"
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-[#F7F6F3] text-center text-sm font-semibold text-[#71696A]">
+                      <div className="flex h-full w-full items-center justify-center bg-brand-offwhite text-center text-sm font-semibold text-neutral-muted">
                         OCTA8 SPACES
                       </div>
                     )}
@@ -134,12 +146,12 @@ export default function AboutSection() {
                   </div>
 
                   {/* CARD NUMBER */}
-                  <div className="absolute right-[7%] top-[12%] flex h-12 w-12 items-center justify-center rounded-xl bg-white text-sm font-bold text-[#1B1719] shadow-lg sm:right-[13%]">
+                  <div className="absolute right-[7%] top-[12%] flex h-12 w-12 items-center justify-center rounded-xl bg-neutral-white text-sm font-bold text-brand-charcoal shadow-lg sm:right-[13%]">
                     {String(index + 1).padStart(2, "0")}
                   </div>
 
                   {/* DECORATIVE CIRCLE */}
-                  <div className="absolute bottom-[10%] left-[9%] h-12 w-12 rounded-full border border-white/60 bg-white/15 backdrop-blur-sm sm:left-[14%]" />
+                  <div className="absolute bottom-[10%] left-[9%] h-12 w-12 rounded-full border border-neutral-white/60 bg-neutral-white/15 backdrop-blur-sm sm:left-[14%]" />
 
                 </div>
 
@@ -147,20 +159,20 @@ export default function AboutSection() {
                 <div className="relative z-10 mt-7 flex items-end justify-between gap-3">
 
                   <div>
-                    <p className="mb-2 font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-white/70">
+                    <p className="mb-2 font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-neutral-white/70">
                       OUR BUSINESS & PROJECTS
                     </p>
 
-                    <h3 className="font-heading text-2xl font-semibold text-white sm:text-3xl">
+                    <h3 className="font-heading text-2xl font-semibold text-neutral-white sm:text-3xl">
                       {card.title}
                     </h3>
 
-                    <p className="mt-2 font-sans text-sm text-white/75">
+                    <p className="mt-2 font-sans text-sm text-neutral-white/75">
                       {card.subtitle}
                     </p>
                   </div>
 
-                  <span className="mb-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/40 text-white transition-all duration-300 group-hover:border-white group-hover:bg-white group-hover:text-[#1B1719]">
+                  <span className="mb-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-neutral-white/40 text-neutral-white transition-all duration-300 group-hover:border-neutral-white group-hover:bg-neutral-white group-hover:text-brand-charcoal">
                     <ArrowUpRight size={21} />
                   </span>
 

@@ -54,12 +54,12 @@ const desktopLinkClass = ({ isActive }) =>
    text-[13px] font-semibold tracking-[0.01em]
    transition-colors duration-200
    after:absolute after:bottom-1 after:left-0 after:h-[2px]
-   after:rounded-full after:bg-[#C78B31]
+   after:rounded-full after:bg-brand-gold
    after:transition-all after:duration-200 after:content-['']
    ${
      isActive
-       ? "text-[#B47A24] after:w-full"
-       : "text-[#393435] after:w-0 hover:text-[#B47A24] hover:after:w-full"
+       ? "text-brand-gold after:w-full"
+       : "text-brand-charcoal after:w-0 hover:text-brand-gold hover:after:w-full"
    }`;
 
 const mobileLinkClass = ({ isActive }) =>
@@ -67,8 +67,8 @@ const mobileLinkClass = ({ isActive }) =>
    px-4 py-3 text-sm font-medium transition-colors
    ${
      isActive
-       ? "bg-[#F8F2E8] text-[#A86E1F]"
-       : "text-[#393435] hover:bg-[#F8F6F2]"
+       ? "bg-brand-gold/10 text-brand-gold"
+       : "text-brand-charcoal hover:bg-brand-offwhite"
    }`;
 
 const Navbar = () => {
@@ -123,7 +123,7 @@ const Navbar = () => {
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#EAE5DF] bg-white/95 backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-neutral-border bg-neutral-white/95 backdrop-blur-md">
 
       {/* MAIN HEADER */}
       <div className="mx-auto flex h-[86px] max-w-[1440px] items-center justify-between px-4 sm:px-6 xl:h-[108px] xl:px-8">
@@ -175,8 +175,8 @@ const Navbar = () => {
                 transition-colors duration-200
                 ${
                   isSolarActive || solarOpen
-                    ? "text-[#B47A24]"
-                    : "text-[#393435] hover:text-[#B47A24]"
+                    ? "text-brand-gold"
+                    : "text-brand-charcoal hover:text-brand-gold"
                 }`}
             >
               Solar Solutions
@@ -194,11 +194,11 @@ const Navbar = () => {
               <div
                 id="solar-dropdown"
                 className="absolute left-0 top-full z-50 mt-1 w-[270px]
-                  rounded-xl border border-[#EAE5DF] bg-white p-2
-                  shadow-[0_14px_40px_rgba(32,26,27,0.12)]"
+                  rounded-xl border border-neutral-border bg-neutral-white p-2
+                  shadow-xl shadow-brand-charcoal/10"
               >
                 <div className="px-3 pb-2 pt-2">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#B47A24]">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand-gold">
                     Our Solar Solutions
                   </p>
                 </div>
@@ -212,8 +212,8 @@ const Navbar = () => {
                       `block rounded-lg px-3 py-3 transition-colors
                       ${
                         isActive
-                          ? "bg-[#F8F2E8]"
-                          : "hover:bg-[#F8F6F2]"
+                          ? "bg-brand-gold/10"
+                          : "hover:bg-brand-offwhite"
                       }`
                     }
                   >
@@ -222,14 +222,14 @@ const Navbar = () => {
                         <span
                           className={`block text-sm font-semibold ${
                             isActive
-                              ? "text-[#A86E1F]"
-                              : "text-[#302A2B]"
+                              ? "text-brand-gold"
+                              : "text-brand-charcoal"
                           }`}
                         >
                           {item.name}
                         </span>
 
-                        <span className="mt-1 block text-xs text-[#81797A]">
+                        <span className="mt-1 block text-xs text-neutral-muted">
                           {item.description}
                         </span>
                       </>
@@ -255,10 +255,10 @@ const Navbar = () => {
           <Link
             to="/contact"
             className="ml-1 inline-flex h-11 items-center gap-2
-              whitespace-nowrap rounded-md bg-[#C78B31] px-5
-              text-[13px] font-bold text-[#211B1D]
+              whitespace-nowrap rounded-md bg-brand-gold px-5
+              text-[13px] font-bold text-brand-charcoal
               shadow-sm transition-all duration-200
-              hover:-translate-y-0.5 hover:bg-[#B77D27]
+              hover:-translate-y-0.5 hover:bg-brand-gold/90
               hover:shadow-md"
           >
             Get a Quote
@@ -271,8 +271,8 @@ const Navbar = () => {
           type="button"
           onClick={() => setMobileOpen((prev) => !prev)}
           className="flex h-11 w-11 items-center justify-center
-            rounded-lg border border-[#EAE5DF] text-[#292324]
-            transition-colors hover:bg-[#F8F6F2] xl:hidden"
+            rounded-lg border border-neutral-border text-brand-charcoal
+            transition-colors hover:bg-brand-offwhite xl:hidden"
           aria-label={mobileOpen ? "Close menu" : "Open menu"}
           aria-expanded={mobileOpen}
           aria-controls="mobile-navigation"
@@ -287,7 +287,7 @@ const Navbar = () => {
           id="mobile-navigation"
           className="absolute left-0 right-0 top-full
             max-h-[calc(100vh-86px)] overflow-y-auto
-            border-t border-[#EAE5DF] bg-white shadow-xl xl:hidden"
+            border-t border-neutral-border bg-neutral-white shadow-xl xl:hidden"
         >
           <nav
             className="mx-auto max-w-[1440px] space-y-1 px-4 py-4 sm:px-6"
@@ -325,8 +325,8 @@ const Navbar = () => {
                   transition-colors
                   ${
                     isSolarActive
-                      ? "bg-[#F8F2E8] text-[#A86E1F]"
-                      : "text-[#393435] hover:bg-[#F8F6F2]"
+                      ? "bg-brand-gold/10 text-brand-gold"
+                      : "text-brand-charcoal hover:bg-brand-offwhite"
                   }`}
                 aria-expanded={mobileSolarOpen}
               >
@@ -341,7 +341,7 @@ const Navbar = () => {
               </button>
 
               {mobileSolarOpen && (
-                <div className="ml-4 mt-1 space-y-1 border-l-2 border-[#D9B77F] pl-3">
+                <div className="ml-4 mt-1 space-y-1 border-l-2 border-brand-gold/40 pl-3">
                   {solarLinks.map((item) => (
                     <NavLink
                       key={item.path}
@@ -351,8 +351,8 @@ const Navbar = () => {
                         `block rounded-md px-3 py-2.5 text-sm
                         ${
                           isActive
-                            ? "bg-[#F8F2E8] font-semibold text-[#A86E1F]"
-                            : "text-[#5D5556] hover:bg-[#F8F6F2]"
+                            ? "bg-brand-gold/10 font-semibold text-brand-gold"
+                            : "text-neutral-muted hover:bg-brand-offwhite hover:text-brand-charcoal"
                         }`
                       }
                     >
@@ -381,15 +381,15 @@ const Navbar = () => {
                 to="/contact"
                 onClick={closeMobileMenu}
                 className="flex h-12 w-full items-center justify-center
-                  gap-2 rounded-md bg-[#C78B31] text-sm font-bold
-                  text-[#211B1D] transition-colors hover:bg-[#B77D27]"
+                  gap-2 rounded-md bg-brand-gold text-sm font-bold
+                  text-brand-charcoal transition-colors hover:bg-brand-gold/90"
               >
                 Get a Quote
                 <ArrowUpRight size={17} />
               </Link>
             </div>
 
-            <p className="pt-3 text-center text-[11px] text-[#918888]">
+            <p className="pt-3 text-center text-[11px] text-neutral-muted">
               OCTA8 SPACES · Crafting Spaces of Living
             </p>
           </nav>
