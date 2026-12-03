@@ -1,13 +1,23 @@
+
 import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 
+// About Hero loads immediately
 import AboutHeroSection from "../components/about/AboutHeroSection";
-import CompanyStorySection from "../components/about/CompanyStorySection";
-import BusinessPhilosophySection from "../components/about/BusinessFootprintSection";
-import VisionCollaborationSection from "../components/about/VisionCollaborationSection";
-// Lazy-loaded About Us sections (add upcoming sections here as we build them)
 
+// Lazy-loaded sections
+const CompanyStorySection = lazy(() =>
+  import("../components/about/CompanyStorySection")
+);
 
-// Progressive section loading (matches Home.jsx)
+const BusinessPhilosophySection = lazy(() =>
+  import("../components/about/BusinessFootprintSection")
+);
+
+const VisionCollaborationSection = lazy(() =>
+  import("../components/about/VisionCollaborationSection")
+);
+
+// Progressive section loading
 const LazySection = ({
   children,
   minHeight = "450px",
@@ -78,16 +88,21 @@ const About = () => {
     <main className="min-h-screen bg-white">
       {/* 01. About Hero - loads immediately */}
       <AboutHeroSection />
-      <CompanyStorySection />
-      <BusinessPhilosophySection />
-      <VisionCollaborationSection/>
 
-      {/* 02. Mission, Vision & Core Values - ready for next section */}
-      {/*
-      <LazySection minHeight="450px" background="bg-[#F7F6F3]">
-        <MissionVisionSection />
+      {/* 02. Company Story - progressive loading */}
+      <LazySection minHeight="450px">
+        <CompanyStorySection />
       </LazySection>
-      */}
+
+      {/* 03. Business Philosophy & Footprint */}
+      <LazySection minHeight="500px">
+        <BusinessPhilosophySection />
+      </LazySection>
+
+      {/* 04. Vision & Collaboration */}
+      <LazySection minHeight="500px">
+        <VisionCollaborationSection />
+      </LazySection>
     </main>
   );
 };
