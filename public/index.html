@@ -13,7 +13,7 @@
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
 
   <!-- Primary SEO -->
-  <title>OCTA8 SPACES | Solar Energy & Interior Solutions</title>
+  <title>Solar &amp; Interior Solutions | OCTA8 SPACES</title>
 
   <meta
     name="description"
@@ -37,7 +37,7 @@
     content="strict-origin-when-cross-origin"
   />
 
-  <!-- SEO Keywords (descriptive, not a Google ranking factor) -->
+  <!-- SEO Keywords -->
   <meta
     name="keywords"
     content="OCTA8 SPACES, solar solutions Telangana, solar installation Hyderabad, rooftop solar Andhra Pradesh, commercial solar solutions, industrial solar, PM Surya Ghar, solar subsidy assistance, interior solutions, solar company India"
@@ -107,19 +107,20 @@
     href="https://res.cloudinary.com/dddlcooy/image/upload/v1795329387/favicon-512x512.png"
   />
 
+  <!-- Google Fonts Connection -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
 
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link
-  rel="preconnect"
-  href="https://fonts.gstatic.com"
-  crossorigin
-/>
+  <link
+    rel="preconnect"
+    href="https://fonts.gstatic.com"
+    crossorigin
+  />
 
-<link
-  href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
-  rel="stylesheet"
-/>
-
+  <!-- Primary Fonts -->
+  <link
+    href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
 
   <!-- Open Graph: Facebook, WhatsApp, LinkedIn -->
   <meta property="og:type" content="website" />
@@ -151,7 +152,7 @@
     content="Residential, commercial and industrial solar solutions, along with interior solutions."
   />
 
-  <!-- Performance: Google Fonts Connection -->
+  <!-- Additional Font Connections -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
 
   <link
@@ -160,7 +161,7 @@
     crossorigin
   />
 
-  <!-- Google Fonts -->
+  <!-- Additional Fonts -->
   <link
     href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
@@ -168,6 +169,114 @@
 
   <!-- React App Manifest -->
   <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
+
+  <!-- Preload Company Logo -->
+  <link
+    rel="preload"
+    as="image"
+    href="https://res.cloudinary.com/dddlcooy/image/upload/v1795334374/OCTA8_Spaces_Logo_Banner.png"
+    fetchpriority="high"
+  />
+
+  <!-- INITIAL HTML PRELOADER -->
+  <style>
+    #site-preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #F7F6F3;
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 650ms ease, visibility 650ms ease;
+    }
+
+    #site-preloader.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .site-preloader__content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+      padding: 24px;
+      animation: site-preloader-enter 700ms ease both;
+    }
+
+    .site-preloader__logo {
+      display: block;
+      width: min(220px, 62vw);
+      height: auto;
+      max-height: 190px;
+      object-fit: contain;
+    }
+
+    .site-preloader__caption {
+      margin: 0;
+      color: #71696A;
+      font-family: "IBM Plex Sans", Arial, sans-serif;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+    }
+
+    .site-preloader__track {
+      width: 142px;
+      height: 2px;
+      overflow: hidden;
+      background: #E8E1DA;
+    }
+
+    .site-preloader__progress {
+      width: 40%;
+      height: 100%;
+      background: #CB8E35;
+      transform: translateX(-110%);
+      animation: site-preloader-progress 1.25s
+        cubic-bezier(0.65, 0, 0.35, 1) infinite;
+    }
+
+    @keyframes site-preloader-enter {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes site-preloader-progress {
+      0% {
+        transform: translateX(-110%);
+      }
+
+      100% {
+        transform: translateX(360%);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #site-preloader,
+      .site-preloader__content {
+        animation: none;
+        transition: none;
+      }
+
+      .site-preloader__progress {
+        animation-duration: 2.5s;
+      }
+    }
+  </style>
 
 </head>
 
@@ -177,6 +286,35 @@
     You need to enable JavaScript to run the OCTA8 SPACES website.
   </noscript>
 
+  <!-- Branded Loading Screen -->
+  <div
+    id="site-preloader"
+    role="status"
+    aria-label="Loading OCTA8 SPACES website"
+  >
+    <div class="site-preloader__content">
+
+      <img
+        class="site-preloader__logo"
+        src="https://res.cloudinary.com/dddlcooy/image/upload/v1795334374/OCTA8_Spaces_Logo_Banner.png"
+        alt="OCTA8 SPACES"
+        width="545"
+        height="457"
+        fetchpriority="high"
+      />
+
+      <p class="site-preloader__caption">
+        Crafting Spaces of Living
+      </p>
+
+      <div class="site-preloader__track" aria-hidden="true">
+        <div class="site-preloader__progress"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- React Application -->
   <div id="root"></div>
 
 </body>

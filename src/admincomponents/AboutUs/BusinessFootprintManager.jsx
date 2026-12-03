@@ -14,6 +14,59 @@ import { db } from "../../firebase/firebase";
 
 const footprintDocRef = doc(db, "aboutPage", "footprint");
 
+// Stable map IDs for the 28 states and 8 union territories.
+export const INDIA_STATE_OPTIONS = [
+  { id: "andaman-and-nicobar-islands", name: "Andaman and Nicobar Islands" },
+  { id: "andhra-pradesh", name: "Andhra Pradesh" },
+  { id: "arunachal-pradesh", name: "Arunachal Pradesh" },
+  { id: "assam", name: "Assam" },
+  { id: "bihar", name: "Bihar" },
+  { id: "chandigarh", name: "Chandigarh" },
+  { id: "chhattisgarh", name: "Chhattisgarh" },
+  { id: "dadra-and-nagar-haveli-and-daman-and-diu", name: "Dadra and Nagar Haveli and Daman and Diu" },
+  { id: "delhi", name: "Delhi" },
+  { id: "goa", name: "Goa" },
+  { id: "gujarat", name: "Gujarat" },
+  { id: "haryana", name: "Haryana" },
+  { id: "himachal-pradesh", name: "Himachal Pradesh" },
+  { id: "jammu-and-kashmir", name: "Jammu and Kashmir" },
+  { id: "jharkhand", name: "Jharkhand" },
+  { id: "karnataka", name: "Karnataka" },
+  { id: "kerala", name: "Kerala" },
+  { id: "ladakh", name: "Ladakh" },
+  { id: "lakshadweep", name: "Lakshadweep" },
+  { id: "madhya-pradesh", name: "Madhya Pradesh" },
+  { id: "maharashtra", name: "Maharashtra" },
+  { id: "manipur", name: "Manipur" },
+  { id: "meghalaya", name: "Meghalaya" },
+  { id: "mizoram", name: "Mizoram" },
+  { id: "nagaland", name: "Nagaland" },
+  { id: "odisha", name: "Odisha" },
+  { id: "puducherry", name: "Puducherry" },
+  { id: "punjab", name: "Punjab" },
+  { id: "rajasthan", name: "Rajasthan" },
+  { id: "sikkim", name: "Sikkim" },
+  { id: "tamil-nadu", name: "Tamil Nadu" },
+  { id: "telangana", name: "Telangana" },
+  { id: "tripura", name: "Tripura" },
+  { id: "uttar-pradesh", name: "Uttar Pradesh" },
+  { id: "uttarakhand", name: "Uttarakhand" },
+  { id: "west-bengal", name: "West Bengal" },
+];
+
+const normaliseStateName = (value = "") =>
+  String(value)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]/g, "");
+
+const getStateMapIdByName = (name) =>
+  INDIA_STATE_OPTIONS.find(
+    (state) => normaliseStateName(state.name) === normaliseStateName(name)
+  )?.id || "";
+
 const DEFAULT_OUTLINE =
   "M120 46 L192 38 L244 76 L266 138 L228 206 L176 254 L118 238 L86 184 L94 112 Z";
 
@@ -21,6 +74,7 @@ export const DEFAULT_REGIONS = [
   {
     id: "telangana",
     name: "Telangana",
+    mapStateId: "telangana",
     badge: "Head & Corporate Hubs",
     offices: [
       { role: "Head Office", city: "Hyderabad" },
@@ -43,6 +97,7 @@ export const DEFAULT_REGIONS = [
   {
     id: "andhra-pradesh",
     name: "Andhra Pradesh",
+    mapStateId: "andhra-pradesh",
     badge: "State Operations",
     offices: [{ role: "State Head Office", city: "Rajahmundry" }],
     branches: ["Rajahmundry", "Tanuku", "Vijayawada", "Kakinada"],
@@ -54,6 +109,7 @@ export const DEFAULT_REGIONS = [
   {
     id: "puducherry",
     name: "Puducherry",
+    mapStateId: "puducherry",
     badge: "Multi-State Vendor",
     offices: [{ role: "Regional Operations", city: "Puducherry" }],
     branches: ["Puducherry"],
@@ -96,7 +152,12 @@ const BusinessFootprintManager = () => {
     try {
       const snap = await getDoc(footprintDocRef);
       if (snap.exists() && Array.isArray(snap.data().regions) && snap.data().regions.length > 0) {
-        setRegions(snap.data().regions);
+        setRegions(
+          snap.data().regions.map((region) => ({
+            ...region,
+            mapStateId: region.mapStateId || getStateMapIdByName(region.name),
+          }))
+        );
         setSelectedIndex(0);
       }
     } catch (err) {
@@ -130,6 +191,7 @@ const BusinessFootprintManager = () => {
     const newState = {
       id: `state-${Date.now()}`,
       name: `New State ${nextNumber}`,
+      mapStateId: "",
       badge: "Regional Operations",
       offices: [{ role: "Regional Office", city: "City Name" }],
       branches: [],
@@ -211,6 +273,7 @@ const BusinessFootprintManager = () => {
       ...r,
       id: r.id || slugify(r.name),
       name: (r.name || "").trim() || "Untitled Region",
+      mapStateId: r.mapStateId || getStateMapIdByName(r.name),
       badge: (r.badge || "").trim() || "Regional Operations",
       note: (r.note || "").trim(),
       outlinePath: (r.outlinePath || "").trim() || DEFAULT_OUTLINE,
@@ -499,50 +562,48 @@ const BusinessFootprintManager = () => {
               )}
             </div>
 
-            {/* Optional Custom SVG Path & Pin */}
+            {/* LINK THIS REGION TO A REAL INDIA MAP STATE */}
             <div className="space-y-3 border-t border-neutral-border pt-5">
-              <label className={labelClass}>
-                Map Outline SVG Path (Optional — uses default shape if left as-is)
-              </label>
-              <input
-                type="text"
-                value={currentRegion.outlinePath || ""}
-                onChange={(e) => updateCurrentRegion({ outlinePath: e.target.value })}
-                className={`${inputClass} font-mono text-xs`}
-              />
+              <div>
+                <label className={labelClass} htmlFor="footprint-map-state">
+                  Link to State / Union Territory on India Map
+                </label>
+                <select
+                  id="footprint-map-state"
+                  value={currentRegion.mapStateId || getStateMapIdByName(currentRegion.name)}
+                  onChange={(e) => updateCurrentRegion({ mapStateId: e.target.value })}
+                  className={inputClass}
+                >
+                  <option value="">Select a state or union territory</option>
+                  {INDIA_STATE_OPTIONS.map((state) => {
+                    const linkedToAnotherRegion = regions.some(
+                      (region, idx) =>
+                        idx !== selectedIndex &&
+                        (region.mapStateId || getStateMapIdByName(region.name)) === state.id
+                    );
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className={labelClass}>Pin X (0–360)</label>
-                  <input
-                    type="number"
-                    min="20"
-                    max="340"
-                    value={currentRegion.marker?.x ?? 180}
-                    onChange={(e) =>
-                      updateCurrentRegion((r) => ({
-                        ...r,
-                        marker: { ...r.marker, x: Number(e.target.value) },
-                      }))
-                    }
-                    className={inputClass}
-                  />
-                </div>
-                <div>
-                  <label className={labelClass}>Pin Y (0–320)</label>
-                  <input
-                    type="number"
-                    min="20"
-                    max="300"
-                    value={currentRegion.marker?.y ?? 160}
-                    onChange={(e) =>
-                      updateCurrentRegion((r) => ({
-                        ...r,
-                        marker: { ...r.marker, y: Number(e.target.value) },
-                      }))
-                    }
-                    className={inputClass}
-                  />
+                    return (
+                      <option
+                        key={state.id}
+                        value={state.id}
+                        disabled={linkedToAnotherRegion}
+                      >
+                        {state.name}{linkedToAnotherRegion ? " (already linked)" : ""}
+                      </option>
+                    );
+                  })}
+                </select>
+                <p className="mt-2 text-xs leading-5 text-neutral-muted">
+                  Choose the exact state represented by this region. It will be highlighted and selectable on the public India map. Each state can be linked to only one region entry.
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-brand-gold/20 bg-brand-gold/5 p-3.5">
+                <div className="flex items-start gap-2.5">
+                  <MapPin size={16} className="mt-0.5 shrink-0 text-brand-gold" />
+                  <p className="text-xs leading-5 text-neutral-muted">
+                    Map position and state boundaries are handled automatically. You no longer need to edit SVG paths or X/Y pin coordinates manually.
+                  </p>
                 </div>
               </div>
             </div>

@@ -1,4 +1,5 @@
-import React from "react";
+
+import React, { useEffect } from "react";
 
 import {
   BrowserRouter,
@@ -19,11 +20,14 @@ import CommercialSolar from "./pages/CommercialSolar";
 import UnderConstruction from "./pages/UnderConstruction";
 import IndustrialSolar from "./pages/IndustrialSolar";
 import PmSuryaGhar from "./pages/PmSuryaGhar";
+
 // Admin dashboard
 import AdminDashboard, {
   AdminOverview,
 } from "./pages/AdminDashboard";
+
 import ThemeManager from "./admincomponents/ThemeManager";
+
 // Homepage managers
 import HomepageAdmin from "./admincomponents/Homepage/HomepageAdmin";
 import HeroSectionManager from "./admincomponents/Homepage/HeroSectionManager";
@@ -41,18 +45,91 @@ import VisionMissionManager from "./admincomponents/AboutUs/VisionMissionManager
 import SolarAdmin from "./admincomponents/Solar/SolarAdmin";
 import SolarHeroManager from "./admincomponents/Solar/SolarHeroManager";
 import SolarPathwaysManager from "./admincomponents/Solar/SolarPathwaysManager";
-//ResidentialSolarManager 
+
+// Residential Solar managers
 import ResidentialSolarManager from "./admincomponents/Solar/ResidentialSolarHeroManager";
 import ResidentialFaqManager from "./admincomponents/Solar/ResidentialFaqManager";
-//CommercialSolarManager
+
+// Commercial Solar managers
 import CommercialSolarManager from "./admincomponents/Solar/CommercialSolarHeroManager";
 import CommercialFaqManager from "./admincomponents/Solar/CommercialFaqManager";
-//IndustrialSolarManager
+
+// Industrial Solar managers
 import IndustrialSolarManager from "./admincomponents/Solar/IndustrialSolarHeroManager";
 import IndustrialFaqManager from "./admincomponents/Solar/IndustrialFaqManager";
-//PmSuryaGharManager
+
+// PM Surya Ghar managers
 import PmSuryaGharHeroManager from "./admincomponents/Solar/PmSuryaGharHeroManager";
 import PmSuryaGharFaqManager from "./admincomponents/Solar/PmSuryaGharFaqManager";
+
+
+// --------------------------------------------------
+// DYNAMIC BROWSER TAB TITLES
+// --------------------------------------------------
+
+const PAGE_TITLES = {
+
+  // Public pages
+  "/": "Solar & Interior Solutions",
+  "/about": "About Us",
+  "/solar": "Solar Energy Solutions",
+  "/solar/residential": "Residential Solar Solutions",
+  "/solar/commercial": "Commercial Solar Solutions",
+  "/solar/industrial": "Industrial Solar Solutions",
+  "/solar/pm-surya-ghar": "PM Surya Ghar Solutions",
+  "/solar/subsidy-support": "Solar Subsidy Support",
+
+  "/interiors": "Interior Design Solutions",
+  "/projects": "Our Projects",
+  "/presence": "Our Presence",
+  "/contact": "Contact Us",
+
+  // Main admin dashboard
+  "/admin": "Admin Dashboard",
+  "/admin/theme": "Theme Manager",
+
+  // Homepage management
+  "/admin/homepage": "Homepage Manager",
+  "/admin/homepage/hero": "Homepage Hero Manager",
+  "/admin/homepage/achievements": "Achievements Manager",
+  "/admin/homepage/about": "Homepage About Manager",
+  "/admin/homepage/featured-projects": "Featured Projects Manager",
+
+  // About page management
+  "/admin/about": "About Page Manager",
+  "/admin/about/hero": "About Hero Manager",
+  "/admin/about/business-footprint": "Business Footprint Manager",
+  "/admin/about/mission-vision": "Vision & Mission Manager",
+
+  // Solar page management
+  "/admin/solar": "Solar Manager",
+  "/admin/solar/hero": "Solar Hero Manager",
+  "/admin/solar/pathways": "Solar Pathways Manager",
+
+  // Residential Solar management
+  "/admin/solar/residential-hero": "Residential Solar Manager",
+  "/admin/solar/residential-faqs": "Residential Solar FAQs Manager",
+
+  // Commercial Solar management
+  "/admin/solar/commercial-hero": "Commercial Solar Manager",
+  "/admin/solar/commercial-faq": "Commercial Solar FAQ Manager",
+
+  // Industrial Solar management
+  "/admin/solar/industrial-hero": "Industrial Solar Manager",
+  "/admin/solar/industrial-faq": "Industrial Solar FAQ Manager",
+
+  // PM Surya Ghar management
+  "/admin/solar/pm-surya-ghar": "PM Surya Ghar Manager",
+  "/admin/solar/pm-surya-ghar-faq": "PM Surya Ghar FAQ Manager",
+};
+
+
+// Get the correct page title
+const getPageTitle = (pathname) => {
+  const normalizedPath = pathname.replace(/\/+$/, "") || "/";
+
+  return PAGE_TITLES[normalizedPath] || "Explore OCTA8 SPACES";
+};
 
 
 // --------------------------------------------------
@@ -69,6 +146,7 @@ const ScrollToTop = () => {
   return null;
 };
 
+
 // --------------------------------------------------
 // MAIN APP CONTENT
 // --------------------------------------------------
@@ -77,6 +155,14 @@ const AppContent = () => {
   const location = useLocation();
 
   const isAdminRoute = location.pathname.startsWith("/admin");
+
+  // Update browser tab title whenever the page changes
+  useEffect(() => {
+    const pageTitle = getPageTitle(location.pathname);
+
+    document.title = `${pageTitle} | OCTA8 SPACES`;
+
+  }, [location.pathname]);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#FFFFFF] font-sans text-[#1B1719]">
@@ -91,14 +177,15 @@ const AppContent = () => {
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
 
-          {/* SOLAR SOLUTIONS ROUTES (ready to swap for dedicated pages) */}
+          {/* SOLAR SOLUTIONS ROUTES */}
           <Route path="/solar" element={<Solar />} />
           <Route path="/solar/residential" element={<ResidentialSolar />} />
-          <Route path="/solar/commercial" element={<CommercialSolar/>} />
+          <Route path="/solar/commercial" element={<CommercialSolar />} />
           <Route path="/solar/industrial" element={<IndustrialSolar />} />
           <Route path="/solar/pm-surya-ghar" element={<PmSuryaGhar />} />
           <Route path="/solar/subsidy-support" element={<UnderConstruction />} />
-          {/* OTHER PUBLIC ROUTES (ready to swap for dedicated pages) */}
+
+          {/* OTHER PUBLIC ROUTES */}
           <Route path="/interiors" element={<UnderConstruction />} />
           <Route path="/projects" element={<UnderConstruction />} />
           <Route path="/presence" element={<UnderConstruction />} />
@@ -108,7 +195,9 @@ const AppContent = () => {
           <Route path="/admin" element={<AdminDashboard />}>
 
             <Route index element={<AdminOverview />} />
+
             <Route path="theme" element={<ThemeManager />} />
+
             {/* HOMEPAGE MANAGEMENT */}
             <Route path="homepage" element={<HomepageAdmin />}>
 
@@ -117,30 +206,26 @@ const AppContent = () => {
                 element={<Navigate to="hero" replace />}
               />
 
-              {/* HERO */}
               <Route
                 path="hero"
                 element={<HeroSectionManager />}
               />
 
-              {/* ACHIEVEMENTS */}
               <Route
                 path="achievements"
                 element={<AchievementsManager />}
               />
 
-              {/* ABOUT */}
               <Route
                 path="about"
                 element={<AboutSectionManager />}
               />
 
-              {/* FEATURED PROJECTS */}
               <Route
                 path="featured-projects"
                 element={<FeaturedProjectsManager />}
               />
-              
+
             </Route>
 
             {/* ABOUT PAGE MANAGEMENT */}
@@ -151,21 +236,21 @@ const AppContent = () => {
                 element={<Navigate to="hero" replace />}
               />
 
-              {/* ABOUT HERO */}
               <Route
                 path="hero"
                 element={<AboutHeroManager />}
               />
-              {/*Business Footprint */}
+
               <Route
                 path="business-footprint"
                 element={<BusinessFootprintManager />}
               />
-              {/* Mission & Vision */}
+
               <Route
                 path="mission-vision"
                 element={<VisionMissionManager />}
               />
+
             </Route>
 
             {/* SOLAR PAGE MANAGEMENT */}
@@ -176,58 +261,61 @@ const AppContent = () => {
                 element={<Navigate to="hero" replace />}
               />
 
-              {/* SOLAR HERO */}
               <Route
                 path="hero"
                 element={<SolarHeroManager />}
               />
-              {/* SOLAR PATHWAYS */}
+
               <Route
                 path="pathways"
                 element={<SolarPathwaysManager />}
               />
-              {/* RESIDENTIAL SOLAR HERO */}
+
+              {/* RESIDENTIAL SOLAR */}
               <Route
                 path="residential-hero"
                 element={<ResidentialSolarManager />}
               />
-              {/*Residential Faq*/}
+
               <Route
                 path="residential-faqs"
                 element={<ResidentialFaqManager />}
               />
-              {/*Commercial Solar Hero */}
+
+              {/* COMMERCIAL SOLAR */}
               <Route
                 path="commercial-hero"
                 element={<CommercialSolarManager />}
               />
-              {/*Commercial ROI */}
+
               <Route
                 path="commercial-faq"
                 element={<CommercialFaqManager />}
               />
-              {/*Industrial Solar Hero */}
+
+              {/* INDUSTRIAL SOLAR */}
               <Route
                 path="industrial-hero"
                 element={<IndustrialSolarManager />}
               />
-              {/*Industrial ROI */}
+
               <Route
                 path="industrial-faq"
                 element={<IndustrialFaqManager />}
               />
-              {/*PM Surya Ghar */}
+
+              {/* PM SURYA GHAR */}
               <Route
                 path="pm-surya-ghar"
                 element={<PmSuryaGharHeroManager />}
               />
-              {/*PM Surya Ghar Faq */}
+
               <Route
                 path="pm-surya-ghar-faq"
                 element={<PmSuryaGharFaqManager />}
               />
-            </Route>
 
+            </Route>
 
             {/* UNKNOWN ADMIN URLS */}
             <Route
@@ -253,11 +341,41 @@ const AppContent = () => {
   );
 };
 
+
 // --------------------------------------------------
 // APP ROOT
 // --------------------------------------------------
 
 const App = () => {
+
+  // Logo preloader handling
+  useEffect(() => {
+    const preloader = document.getElementById("site-preloader");
+
+    if (!preloader) return undefined;
+
+    // Give the first React frame time to render
+    const hideTimer = window.setTimeout(() => {
+      preloader.classList.add("is-hidden");
+
+      const removeTimer = window.setTimeout(() => {
+        preloader.remove();
+      }, 700);
+
+      preloader.dataset.removeTimer = String(removeTimer);
+
+    }, 450);
+
+    return () => {
+      window.clearTimeout(hideTimer);
+
+      if (preloader.dataset.removeTimer) {
+        window.clearTimeout(Number(preloader.dataset.removeTimer));
+      }
+    };
+
+  }, []);
+
   return (
     <BrowserRouter>
       <ScrollToTop />
