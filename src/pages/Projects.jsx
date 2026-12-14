@@ -5,7 +5,6 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   Building2,
-  Check,
   Layers3,
   MapPin,
   Search,

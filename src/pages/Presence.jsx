@@ -3,14 +3,12 @@ import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import {
   ArrowUpRight,
   CalendarDays,
-
   UsersRound as Facebook,
   Camera as Instagram,
   BriefcaseBusiness as Linkedin,
   LoaderCircle,
   MapPin,
   Newspaper,
-
   Radio,
   Sparkles,
   Video as Youtube,
