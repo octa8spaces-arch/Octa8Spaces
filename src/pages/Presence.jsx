@@ -3,14 +3,14 @@ import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import {
   ArrowUpRight,
   CalendarDays,
-  ExternalLink,
+
   UsersRound as Facebook,
   Camera as Instagram,
   BriefcaseBusiness as Linkedin,
   LoaderCircle,
   MapPin,
   Newspaper,
-  Play,
+
   Radio,
   Sparkles,
   Video as Youtube,
@@ -160,7 +160,6 @@ function MediaCard({ item }) {
   const instagramUrl = item.platform === "instagram" ? getInstagramPermalink(item.url) : "";
   const youtubeUrl = item.platform === "youtube" ? getYouTubeEmbedUrl(item.url) : "";
   const externalUrl = safeExternalUrl(item.url);
-  const isEmbeddable = Boolean(instagramUrl || youtubeUrl);
   const cover = item.thumbnailUrl || (youtubeUrl ? "" : "");
 
   return (

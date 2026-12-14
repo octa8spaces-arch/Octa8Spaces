@@ -20,7 +20,6 @@ import {
   BriefcaseBusiness as Linkedin,
   LoaderCircle,
   Newspaper,
-  Plus,
   Save,
   Trash2,
   Upload,
@@ -164,7 +163,7 @@ const PresenceManager = () => {
 
   useEffect(() => {
     loadManagerData();
-  }, []);
+  },);
 
   const updateForm = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }));
