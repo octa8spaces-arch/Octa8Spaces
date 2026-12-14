@@ -1,23 +1,105 @@
+
 import React from "react";
 import { Link } from "react-router-dom";
+
 import {
   House,
   Info,
   Settings,
   ChevronRight,
+  BriefcaseBusiness,
 } from "lucide-react";
+
+// --------------------------------------------------
+// MANAGEMENT CARD COMPONENT
+// --------------------------------------------------
+
+const ManagementCard = ({
+  to,
+  icon: Icon,
+  title,
+  description,
+  action,
+}) => {
+  return (
+    <Link
+      to={to}
+      className="group flex h-full flex-col rounded-xl
+        border border-neutral-border bg-neutral-white p-6
+        transition-all duration-300
+        hover:-translate-y-1
+        hover:border-brand-gold
+        hover:shadow-lg"
+    >
+      {/* ICON */}
+      <div
+        className="flex h-12 w-12 items-center
+          justify-center rounded-xl
+          bg-brand-gold/15 text-brand-gold
+          transition-colors duration-300
+          group-hover:bg-brand-gold
+          group-hover:text-brand-charcoal"
+      >
+        <Icon size={23} />
+      </div>
+
+      {/* TITLE */}
+      <h2
+        className="mt-5 font-heading text-xl
+          font-semibold text-brand-charcoal"
+      >
+        {title}
+      </h2>
+
+      {/* DESCRIPTION */}
+      <p
+        className="mt-2 flex-grow text-sm
+          leading-6 text-neutral-muted"
+      >
+        {description}
+      </p>
+
+      {/* ACTION */}
+      <div
+        className="mt-6 flex items-center
+          justify-between border-t
+          border-neutral-border pt-4"
+      >
+        <span className="text-sm font-semibold text-brand-gold">
+          {action}
+        </span>
+
+        <ChevronRight
+          size={18}
+          className="text-brand-gold transition-transform
+            duration-300 group-hover:translate-x-1"
+        />
+      </div>
+    </Link>
+  );
+};
+
+// --------------------------------------------------
+// ADMIN DASHBOARD OVERVIEW
+// --------------------------------------------------
 
 export const AdminOverview = () => {
   return (
     <div className="space-y-8">
 
-      {/* PAGE TITLE */}
+      {/* PAGE HEADER */}
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-gold">
+        <p
+          className="text-xs font-semibold uppercase
+            tracking-[0.18em] text-brand-gold"
+        >
           Website Administration
         </p>
 
-        <h1 className="mt-2 font-heading text-3xl font-bold text-brand-charcoal">
+        <h1
+          className="mt-2 font-heading text-3xl
+            font-bold text-brand-charcoal"
+        >
           Dashboard Overview
         </h1>
 
@@ -27,110 +109,78 @@ export const AdminOverview = () => {
       </div>
 
       {/* MANAGEMENT CARDS */}
-      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
 
-        {/* HOMEPAGE CARD */}
-        <Link
+        {/* HOMEPAGE MANAGEMENT */}
+        <ManagementCard
           to="/admin/homepage/hero"
-          className="group rounded-xl border border-neutral-border bg-neutral-white p-6 transition-all duration-300 hover:-translate-y-1 hover:border-brand-gold hover:shadow-lg"
-        >
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-gold/15 text-brand-gold">
-            <House size={23} />
-          </div>
+          icon={House}
+          title="Homepage Management"
+          description="Manage the sections, images, achievements and content displayed on your website homepage."
+          action="Manage Homepage"
+        />
 
-          <h2 className="mt-5 font-heading text-xl font-semibold text-brand-charcoal">
-            Homepage Management
-          </h2>
-
-          <p className="mt-2 text-sm leading-6 text-neutral-muted">
-            Manage the sections and content displayed on your website homepage.
-          </p>
-
-          <div className="mt-6 flex items-center justify-between border-t border-neutral-border pt-4">
-            <span className="text-sm font-semibold text-brand-gold">
-              Manage Homepage
-            </span>
-
-            <ChevronRight
-              size={18}
-              className="text-brand-gold transition-transform group-hover:translate-x-1"
-            />
-          </div>
-        </Link>
-
-        {/* ABOUT PAGE CARD */}
-        <Link
+        {/* ABOUT MANAGEMENT */}
+        <ManagementCard
           to="/admin/about/hero"
-          className="group rounded-xl border border-neutral-border bg-neutral-white p-6 transition-all duration-300 hover:-translate-y-1 hover:border-brand-gold hover:shadow-lg"
-        >
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-gold/15 text-brand-gold">
-            <Info size={23} />
-          </div>
+          icon={Info}
+          title="About Page Management"
+          description="Manage your company information, business footprint, vision, mission and About page content."
+          action="Manage About Page"
+        />
 
-          <h2 className="mt-5 font-heading text-xl font-semibold text-brand-charcoal">
-            About Page Management
-          </h2>
-
-          <p className="mt-2 text-sm leading-6 text-neutral-muted">
-            Manage the sections and content displayed on the About Us page.
-          </p>
-
-          <div className="mt-6 flex items-center justify-between border-t border-neutral-border pt-4">
-            <span className="text-sm font-semibold text-brand-gold">
-              Manage About Page
-            </span>
-
-            <ChevronRight
-              size={18}
-              className="text-brand-gold transition-transform group-hover:translate-x-1"
-            />
-          </div>
-        </Link>
-        {/* SOLAR CARD */}
-        <Link
+        {/* SOLAR MANAGEMENT */}
+        <ManagementCard
           to="/admin/solar/hero"
-          className="group rounded-xl border border-neutral-border bg-neutral-white p-6 transition-all duration-300 hover:-translate-y-1 hover:border-brand-gold hover:shadow-lg"
-        >
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-gold/15 text-brand-gold">
-            <Settings size={23} />
-          </div>
-          <h2 className="mt-5 font-heading text-xl font-semibold text-brand-charcoal">
-            Solar Solutions Management
-          </h2>
-          <p className="mt-2 text-sm leading-6 text-neutral-muted">
-            Manage the sections and content displayed on the Solar Solutions page.
-          </p>
-          <div className="mt-6 flex items-center justify-between border-t border-neutral-border pt-4">
-            <span className="text-sm font-semibold text-brand-gold">
-              Manage Solar Solutions
-            </span>
-            <ChevronRight
-              size={18}
-              className="text-brand-gold transition-transform group-hover:translate-x-1"
-            />
-          </div>
-        </Link>
-        
-        
+          icon={Settings}
+          title="Solar Solutions Management"
+          description="Manage residential, commercial and industrial solar pages, their content and related sections."
+          action="Manage Solar Solutions"
+        />
+
+        {/* PROJECTS MANAGEMENT */}
+        <ManagementCard
+          to="/admin/homepage/featured-projects"
+          icon={BriefcaseBusiness}
+          title="Projects Management"
+          description="Manage project images, descriptions, categories and featured projects displayed across your website."
+          action="Manage Projects"
+        />
 
       </div>
 
       {/* INFORMATION PANEL */}
-      <div className="rounded-xl border border-neutral-border bg-neutral-white p-6">
+      <div
+        className="rounded-xl border border-neutral-border
+          bg-neutral-white p-6"
+      >
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-offwhite text-brand-gold">
+
+          <div
+            className="flex h-10 w-10 items-center
+              justify-center rounded-lg
+              bg-brand-offwhite text-brand-gold"
+          >
             <Settings size={20} />
           </div>
 
-          <h2 className="font-heading text-lg font-semibold text-brand-charcoal">
+          <h2
+            className="font-heading text-lg
+              font-semibold text-brand-charcoal"
+          >
             Content Management
           </h2>
+
         </div>
 
-        <p className="mt-4 max-w-3xl text-sm leading-7 text-neutral-muted">
-          Website images are uploaded to Cloudinary. Their image URLs
-          and associated content are stored in Firebase Firestore.
-          The public website retrieves the active content from Firebase.
+        <p
+          className="mt-4 max-w-3xl text-sm
+            leading-7 text-neutral-muted"
+        >
+          Website images are uploaded to Cloudinary.
+          Their image URLs and associated content are
+          stored in Firebase Firestore. The public website
+          retrieves the active content from Firebase.
         </p>
       </div>
 

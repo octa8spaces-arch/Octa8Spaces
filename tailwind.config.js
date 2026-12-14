@@ -14,11 +14,11 @@ colors: {
     charcoal: "#1B1719",
     gold: "#CB8E35",
     red: "#E6131A",
-    offwhite: "#F1F5F3",
+    offwhite: "#E9E6E1",
   },
 
   neutral: {
-    white: "#FAFCFB",
+    white: "#F4F3F0",
     muted: "#71696A",
     border: "#E2E9E5",
   },

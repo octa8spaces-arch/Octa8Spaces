@@ -12,6 +12,7 @@ import {
 // Public website
 import Navbar from "./components/layout/Navbar";
 import Footer from "./components/layout/Footer";
+import ContactLightbox from "./components/common/ContactLightbox";
 import Home from "./pages/Home";
 import About from "./pages/About";
 import Solar from "./pages/Solar";
@@ -20,7 +21,9 @@ import CommercialSolar from "./pages/CommercialSolar";
 import UnderConstruction from "./pages/UnderConstruction";
 import IndustrialSolar from "./pages/IndustrialSolar";
 import PmSuryaGhar from "./pages/PmSuryaGhar";
-
+import Projects from "./pages/Projects";
+import Interiors from "./pages/Interiors";
+import Contact from "./pages/Contact";
 // Admin dashboard
 import AdminDashboard, {
   AdminOverview,
@@ -63,13 +66,20 @@ import PmSuryaGharHeroManager from "./admincomponents/Solar/PmSuryaGharHeroManag
 import PmSuryaGharFaqManager from "./admincomponents/Solar/PmSuryaGharFaqManager";
 
 
+
+//Interiors managers
+import InteriorsAdmin from "./admincomponents/Interiors/InteriorsAdmin";
+import InteriorsHeroManager from "./admincomponents/Interiors/InteriorsHeroManager";
+import Presence from "./pages/Presence";
+import PresenceManager from "./admincomponents/Presence/PresenceManager";
+
 // --------------------------------------------------
 // DYNAMIC BROWSER TAB TITLES
 // --------------------------------------------------
 
 const PAGE_TITLES = {
-
   // Public pages
+
   "/": "Solar & Interior Solutions",
   "/about": "About Us",
   "/solar": "Solar Energy Solutions",
@@ -173,6 +183,7 @@ const AppContent = () => {
       <div className="flex-grow">
         <Routes>
 
+
           {/* PUBLIC ROUTES */}
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
@@ -186,10 +197,10 @@ const AppContent = () => {
           <Route path="/solar/subsidy-support" element={<UnderConstruction />} />
 
           {/* OTHER PUBLIC ROUTES */}
-          <Route path="/interiors" element={<UnderConstruction />} />
-          <Route path="/projects" element={<UnderConstruction />} />
-          <Route path="/presence" element={<UnderConstruction />} />
-          <Route path="/contact" element={<UnderConstruction />} />
+          <Route path="/interiors" element={<Interiors />} />
+          <Route path="/projects" element={<Projects />} />
+          <Route path="/presence" element={<Presence />} />
+          <Route path="/contact" element={<Contact />} />
 
           {/* ADMIN DASHBOARD */}
           <Route path="/admin" element={<AdminDashboard />}>
@@ -225,7 +236,6 @@ const AppContent = () => {
                 path="featured-projects"
                 element={<FeaturedProjectsManager />}
               />
-
             </Route>
 
             {/* ABOUT PAGE MANAGEMENT */}
@@ -316,12 +326,28 @@ const AppContent = () => {
               />
 
             </Route>
+            {/* INTERIORS PAGE MANAGEMENT */}
+            <Route path="interiors" element={<InteriorsAdmin />}>
 
+              <Route
+                index
+                element={<Navigate to="hero" replace />}
+              />
+
+              <Route
+                path="hero"
+                element={<InteriorsHeroManager />}
+              />
+
+            </Route>
+            {/* PRESENCE PAGE MANAGEMENT */}
+            <Route path="presence" element={<PresenceManager />} />
             {/* UNKNOWN ADMIN URLS */}
             <Route
               path="*"
               element={<Navigate to="/admin" replace />}
             />
+
 
           </Route>
 
@@ -336,7 +362,7 @@ const AppContent = () => {
 
       {/* Public footer */}
       {!isAdminRoute && <Footer />}
-
+<ContactLightbox />
     </div>
   );
 };

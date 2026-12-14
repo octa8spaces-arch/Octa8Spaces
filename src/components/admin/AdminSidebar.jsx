@@ -1,5 +1,7 @@
+
 import React, { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
+
 import {
   LayoutDashboard,
   House,
@@ -15,8 +17,13 @@ import {
   Footprints,
   Briefcase,
   MessageCircleQuestionMark,
+  Radio,
   Palette,
 } from "lucide-react";
+
+// --------------------------------------------------
+// NAVIGATION STYLES
+// --------------------------------------------------
 
 const navClass = ({ isActive }) =>
   `flex items-center gap-3 rounded-lg px-3 py-3 text-sm
@@ -33,32 +40,37 @@ const subNavClass = ({ isActive }) =>
       : "text-neutral-white/55 hover:bg-neutral-white/5 hover:text-neutral-white"
   }`;
 
+// --------------------------------------------------
+// ADMIN SIDEBAR
+// --------------------------------------------------
+
 const AdminSidebar = ({ adminUser, isMainAdmin, onLogout }) => {
   const { pathname } = useLocation();
+
   const isHomepageRoute = pathname.startsWith("/admin/homepage");
+  const isProjectsRoute = pathname.startsWith("/admin/projects");
   const isAboutRoute = pathname.startsWith("/admin/about");
   const isSolarRoute = pathname.startsWith("/admin/solar");
 
   const [homeOpen, setHomeOpen] = useState(isHomepageRoute);
+  const [projectsOpen, setProjectsOpen] = useState(isProjectsRoute);
   const [aboutOpen, setAboutOpen] = useState(isAboutRoute);
   const [solarOpen, setSolarOpen] = useState(isSolarRoute);
 
   useEffect(() => {
-    if (isHomepageRoute) {
-      setHomeOpen(true);
-    }
+    if (isHomepageRoute) setHomeOpen(true);
   }, [isHomepageRoute]);
 
   useEffect(() => {
-    if (isAboutRoute) {
-      setAboutOpen(true);
-    }
+    if (isProjectsRoute) setProjectsOpen(true);
+  }, [isProjectsRoute]);
+
+  useEffect(() => {
+    if (isAboutRoute) setAboutOpen(true);
   }, [isAboutRoute]);
 
   useEffect(() => {
-    if (isSolarRoute) {
-      setSolarOpen(true);
-    }
+    if (isSolarRoute) setSolarOpen(true);
   }, [isSolarRoute]);
 
   return (
@@ -82,25 +94,24 @@ const AdminSidebar = ({ adminUser, isMainAdmin, onLogout }) => {
           Main Menu
         </p>
 
-        {/* DASHBOARD OVERVIEW */}
-        <NavLink
-          to="/admin"
-          end
-          className={navClass}
-        >
+        {/* DASHBOARD */}
+        <NavLink to="/admin" end className={navClass}>
           <LayoutDashboard size={18} />
           Dashboard Overview
         </NavLink>
 
-        {/* HOME DROPDOWN */}
+        {/* ==========================================
+            HOME SECTION
+        ========================================== */}
         <div className="space-y-1">
           <div className="flex items-center justify-between rounded-lg pr-1 transition-colors hover:bg-neutral-white/5">
+
             <NavLink
               to="/admin/homepage"
               end
-              className={({ isActive }) =>
+              className={() =>
                 `flex flex-1 items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-all duration-200 ${
-                  isActive || isHomepageRoute
+                  isHomepageRoute
                     ? "text-brand-gold"
                     : "text-neutral-white/65 hover:text-neutral-white"
                 }`
@@ -126,16 +137,14 @@ const AdminSidebar = ({ adminUser, isMainAdmin, onLogout }) => {
             </button>
           </div>
 
-          {/* HOMEPAGE SECTIONS */}
           {homeOpen && (
             <div className="ml-5 space-y-1 border-l border-neutral-white/15 py-1 pl-3">
-              <NavLink
-                to="/admin/homepage/hero"
-                className={subNavClass}
-              >
+
+              <NavLink to="/admin/homepage/hero" className={subNavClass}>
                 <Image size={16} />
                 Hero
               </NavLink>
+
               <NavLink
                 to="/admin/homepage/achievements"
                 className={subNavClass}
@@ -143,33 +152,87 @@ const AdminSidebar = ({ adminUser, isMainAdmin, onLogout }) => {
                 <Award size={16} />
                 Achievements
               </NavLink>
+
               <NavLink
                 to="/admin/homepage/about"
                 className={subNavClass}
               >
-                <Info size={17} className="shrink-0" />
+                <Info size={17} />
                 About
               </NavLink>
-              <NavLink
-                to="/admin/homepage/featured-projects"
-                className={subNavClass}
-              >
-                <Briefcase size={17} className="shrink-0" />
-                Featured Projects
-              </NavLink>
+
             </div>
           )}
         </div>
 
-        {/* ABOUT DROPDOWN */}
+        {/* ==========================================
+            PROJECTS SECTION - NEW
+        ========================================== */}
         <div className="space-y-1">
+
           <div className="flex items-center justify-between rounded-lg pr-1 transition-colors hover:bg-neutral-white/5">
+
+            <NavLink
+              to="/admin/homepage/featured-projects"
+              end
+              className={() =>
+                `flex flex-1 items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-all duration-200 ${
+                  isProjectsRoute
+                    ? "text-brand-gold"
+                    : "text-neutral-white/65 hover:text-neutral-white"
+                }`
+              }
+            >
+              <Briefcase size={18} />
+              Projects
+            </NavLink>
+
+            <button
+              type="button"
+              onClick={() => setProjectsOpen((prev) => !prev)}
+              aria-expanded={projectsOpen}
+              aria-label="Toggle Projects sections"
+              className="rounded-md p-2 text-neutral-white/65 transition hover:bg-neutral-white/10 hover:text-neutral-white"
+            >
+              <ChevronDown
+                size={16}
+                className={`transition-transform duration-200 ${
+                  projectsOpen ? "rotate-180 text-brand-gold" : ""
+                }`}
+              />
+            </button>
+
+          </div>
+
+          {projectsOpen && (
+            <div className="ml-5 space-y-1 border-l border-neutral-white/15 py-1 pl-3">
+
+              <NavLink
+                to="/admin/homepage/featured-projects"
+                className={subNavClass}
+              >
+                <Image size={16} />
+                Project Gallery
+              </NavLink>
+
+            </div>
+          )}
+
+        </div>
+
+        {/* ==========================================
+            ABOUT SECTION
+        ========================================== */}
+        <div className="space-y-1">
+
+          <div className="flex items-center justify-between rounded-lg pr-1 transition-colors hover:bg-neutral-white/5">
+
             <NavLink
               to="/admin/about"
               end
-              className={({ isActive }) =>
+              className={() =>
                 `flex flex-1 items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-all duration-200 ${
-                  isActive || isAboutRoute
+                  isAboutRoute
                     ? "text-brand-gold"
                     : "text-neutral-white/65 hover:text-neutral-white"
                 }`
@@ -193,18 +256,17 @@ const AdminSidebar = ({ adminUser, isMainAdmin, onLogout }) => {
                 }`}
               />
             </button>
+
           </div>
 
-          {/* ABOUT PAGE SECTIONS */}
           {aboutOpen && (
             <div className="ml-5 space-y-1 border-l border-neutral-white/15 py-1 pl-3">
-              <NavLink
-                to="/admin/about/hero"
-                className={subNavClass}
-              >
+
+              <NavLink to="/admin/about/hero" className={subNavClass}>
                 <Image size={16} />
                 Hero
               </NavLink>
+
               <NavLink
                 to="/admin/about/business-footprint"
                 className={subNavClass}
@@ -212,6 +274,7 @@ const AdminSidebar = ({ adminUser, isMainAdmin, onLogout }) => {
                 <Footprints size={16} />
                 Business Footprint
               </NavLink>
+
               <NavLink
                 to="/admin/about/mission-vision"
                 className={subNavClass}
@@ -219,19 +282,25 @@ const AdminSidebar = ({ adminUser, isMainAdmin, onLogout }) => {
                 <Target size={16} />
                 Mission &amp; Vision
               </NavLink>
+
             </div>
           )}
+
         </div>
 
-        {/* SOLAR DROPDOWN */}
+        {/* ==========================================
+            SOLAR SECTION
+        ========================================== */}
         <div className="space-y-1">
+
           <div className="flex items-center justify-between rounded-lg pr-1 transition-colors hover:bg-neutral-white/5">
+
             <NavLink
               to="/admin/solar"
               end
-              className={({ isActive }) =>
+              className={() =>
                 `flex flex-1 items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-all duration-200 ${
-                  isActive || isSolarRoute
+                  isSolarRoute
                     ? "text-brand-gold"
                     : "text-neutral-white/65 hover:text-neutral-white"
                 }`
@@ -255,18 +324,17 @@ const AdminSidebar = ({ adminUser, isMainAdmin, onLogout }) => {
                 }`}
               />
             </button>
+
           </div>
 
-          {/* SOLAR PAGE SECTIONS */}
           {solarOpen && (
             <div className="ml-5 space-y-1 border-l border-neutral-white/15 py-1 pl-3">
-              <NavLink
-                to="/admin/solar/hero"
-                className={subNavClass}
-              >
+
+              <NavLink to="/admin/solar/hero" className={subNavClass}>
                 <Image size={16} />
                 Hero
               </NavLink>
+
               <NavLink
                 to="/admin/solar/pathways"
                 className={subNavClass}
@@ -274,10 +342,15 @@ const AdminSidebar = ({ adminUser, isMainAdmin, onLogout }) => {
                 <Waypoints size={16} />
                 Pathways
               </NavLink>
-              <NavLink to="/admin/solar/residential-hero" className={subNavClass}>
+
+              <NavLink
+                to="/admin/solar/residential-hero"
+                className={subNavClass}
+              >
                 <Image size={16} />
                 Residential Hero
               </NavLink>
+
               <NavLink
                 to="/admin/solar/residential-faqs"
                 className={subNavClass}
@@ -285,6 +358,7 @@ const AdminSidebar = ({ adminUser, isMainAdmin, onLogout }) => {
                 <MessageCircleQuestionMark size={16} />
                 Residential FAQs
               </NavLink>
+
               <NavLink
                 to="/admin/solar/commercial-hero"
                 className={subNavClass}
@@ -292,6 +366,7 @@ const AdminSidebar = ({ adminUser, isMainAdmin, onLogout }) => {
                 <Image size={16} />
                 Commercial
               </NavLink>
+
               <NavLink
                 to="/admin/solar/commercial-faq"
                 className={subNavClass}
@@ -299,6 +374,7 @@ const AdminSidebar = ({ adminUser, isMainAdmin, onLogout }) => {
                 <MessageCircleQuestionMark size={16} />
                 Commercial FAQs
               </NavLink>
+
               <NavLink
                 to="/admin/solar/industrial-hero"
                 className={subNavClass}
@@ -306,6 +382,7 @@ const AdminSidebar = ({ adminUser, isMainAdmin, onLogout }) => {
                 <Image size={16} />
                 Industrial Hero
               </NavLink>
+
               <NavLink
                 to="/admin/solar/industrial-faq"
                 className={subNavClass}
@@ -313,6 +390,7 @@ const AdminSidebar = ({ adminUser, isMainAdmin, onLogout }) => {
                 <MessageCircleQuestionMark size={16} />
                 Industrial FAQs
               </NavLink>
+
               <NavLink
                 to="/admin/solar/pm-surya-ghar"
                 className={subNavClass}
@@ -320,6 +398,7 @@ const AdminSidebar = ({ adminUser, isMainAdmin, onLogout }) => {
                 <Image size={16} />
                 PM Surya Ghar
               </NavLink>
+
               <NavLink
                 to="/admin/solar/pm-surya-ghar-faq"
                 className={subNavClass}
@@ -327,29 +406,36 @@ const AdminSidebar = ({ adminUser, isMainAdmin, onLogout }) => {
                 <MessageCircleQuestionMark size={16} />
                 PM Surya Ghar FAQs
               </NavLink>
+
             </div>
           )}
+        
         </div>
-
-        {/* SITE SETTINGS */}
+<NavLink to="/admin/presence" className={navClass}>
+  <Radio size={18} />
+  Our Presence
+</NavLink>
+        {/* ==========================================
+            SITE SETTINGS
+        ========================================== */}
         <div className="border-t border-neutral-white/10 pt-4">
+
           <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-white/35">
             Site Settings
           </p>
 
-          <NavLink
-            to="/admin/theme"
-            className={navClass}
-          >
+          <NavLink to="/admin/theme" className={navClass}>
             <Palette size={18} />
             Theme &amp; Colors
           </NavLink>
+
         </div>
 
       </nav>
 
       {/* LOGGED-IN ADMIN ACCOUNT */}
       <div className="border-t border-neutral-white/10 p-4">
+
         <div className="mb-4 flex items-center gap-3 px-2">
 
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-gold/15 text-brand-gold">
@@ -362,9 +448,7 @@ const AdminSidebar = ({ adminUser, isMainAdmin, onLogout }) => {
             </p>
 
             <p className="mt-1 text-[10px] text-neutral-white/40">
-              {isMainAdmin
-                ? "Main Administrator"
-                : "Administrator"}
+              {isMainAdmin ? "Main Administrator" : "Administrator"}
             </p>
           </div>
 
@@ -378,6 +462,7 @@ const AdminSidebar = ({ adminUser, isMainAdmin, onLogout }) => {
           <LogOut size={17} />
           Sign Out
         </button>
+
       </div>
 
     </aside>

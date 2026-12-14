@@ -15,7 +15,7 @@ import {
 
 import { states as indiaStates } from "vardhan-maps/data";
 import { db } from "../../firebase/firebase";
-import { DEFAULT_REGIONS } from "../../admincomponents/AboutUs/BusinessFootprintManager";
+import { DEFAULT_REGIONS } from "../../admincomponents/AboutUs/footprintData";
 
 const VERTICALS = {
   solar: {
@@ -110,7 +110,7 @@ const geometryToPath = (geometry, project) => {
     .join(" ");
 };
 
-const buildIndiaMapFeatures = () => {
+const buildIndiaMap = () => {
   const features = Array.isArray(indiaStates?.features)
     ? indiaStates.features
     : [];
@@ -119,7 +119,7 @@ const buildIndiaMapFeatures = () => {
     collectPositions(feature.geometry?.coordinates)
   );
 
-  if (!positions.length) return [];
+  if (!positions.length) return { features: [], project: null };
 
   const longitudes = positions.map((position) => position[0]);
   const latitudes = positions.map((position) => position[1]);
@@ -148,26 +148,38 @@ const buildIndiaMapFeatures = () => {
     offsetY + (maxLatitude - latitude) * scale,
   ];
 
-  return features
-    .map((feature) => {
-      const name = feature.properties?.name || feature.properties?.NAME_1;
+  return {
+    features: features
+      .map((feature) => {
+        const name = feature.properties?.name || feature.properties?.NAME_1;
 
-      return {
-        id: normaliseName(name || ""),
-        name: name || "Unnamed region",
-        path: geometryToPath(feature.geometry, project),
-      };
-    })
-    .filter((feature) => feature.id && feature.path);
+        return {
+          id: normaliseName(name || ""),
+          name: name || "Unnamed region",
+          path: geometryToPath(feature.geometry, project),
+        };
+      })
+      .filter((feature) => feature.id && feature.path),
+    project,
+  };
 };
 
-const MAP_FEATURES = buildIndiaMapFeatures();
+const INDIA_MAP = buildIndiaMap();
+const MAP_FEATURES = INDIA_MAP.features;
+
+// A visible locator for Puducherry's main coastal enclave. The UT also
+// includes geographically separate enclaves, which are too small to pick
+// reliably at the full-India overview scale.
+const PUDUCHERRY_MAP_POINT = INDIA_MAP.project
+  ? INDIA_MAP.project([79.8083, 11.9416])
+  : null;
 
 const IndiaPresenceMap = ({
   features,
   regionsById,
   selectedId,
   hoveredStateId,
+  puducherryPoint,
   onSelect,
   onHover,
 }) => {
@@ -227,6 +239,69 @@ const IndiaPresenceMap = ({
           </path>
         );
       })}
+      {puducherryPoint && (
+        <g
+          role="button"
+          tabIndex={0}
+          aria-label="Select Puducherry. Highlighted locator for the small Union Territory."
+          aria-pressed={selectedId === "puducherry"}
+          onClick={() => onSelect("puducherry")}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              onSelect("puducherry");
+            }
+          }}
+          className="cursor-pointer outline-none"
+        >
+          <title>Puducherry locator — select to view regional presence</title>
+          <circle
+            cx={puducherryPoint[0]}
+            cy={puducherryPoint[1]}
+            r={selectedId === "puducherry" ? 13 : 10}
+            fill="#E8B65E"
+            fillOpacity="0.24"
+            stroke="#E8B65E"
+            strokeWidth="1.4"
+          />
+          <circle
+            cx={puducherryPoint[0]}
+            cy={puducherryPoint[1]}
+            r="4.2"
+            fill="#E8B65E"
+            stroke="#172326"
+            strokeWidth="1.4"
+          />
+          <path
+            d={`M ${puducherryPoint[0] + 7} ${puducherryPoint[1] - 5} L ${puducherryPoint[0] + 22} ${puducherryPoint[1] - 22}`}
+            fill="none"
+            stroke="#E8B65E"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+          <rect
+            x={puducherryPoint[0] + 18}
+            y={puducherryPoint[1] - 39}
+            width="112"
+            height="25"
+            rx="12.5"
+            fill="#172326"
+            stroke="#E8B65E"
+            strokeWidth="1"
+          />
+          <text
+            x={puducherryPoint[0] + 74}
+            y={puducherryPoint[1] - 23}
+            textAnchor="middle"
+            fill="#F8D99E"
+            fontSize="10"
+            fontWeight="700"
+            letterSpacing="1"
+          >
+            PUDUCHERRY
+          </text>
+        </g>
+      )}
     </svg>
   );
 };
@@ -493,6 +568,7 @@ const BusinessFootprintSection = () => {
                     regionsById={regionsById}
                     selectedId={activeStateId}
                     hoveredStateId={hoveredStateId}
+                    puducherryPoint={PUDUCHERRY_MAP_POINT}
                     onSelect={setActiveStateId}
                     onHover={setHoveredStateId}
                   />
@@ -507,6 +583,21 @@ const BusinessFootprintSection = () => {
                     <span className="h-2.5 w-2.5 rounded-sm border border-white/30 bg-[#F1F4F1]" />
                     Select a state
                   </span>
+                </div>
+
+                <div className="mt-3 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setActiveStateId("puducherry")}
+                    className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[10px] font-semibold transition ${
+                      activeStateId === "puducherry"
+                        ? "border-[#E8B65E] bg-[#E8B65E] text-[#172326]"
+                        : "border-[#E8B65E]/35 bg-[#E8B65E]/10 text-[#F8D99E] hover:border-[#E8B65E] hover:bg-[#E8B65E]/20"
+                    }`}
+                  >
+                    <MapPin size={12} />
+                    Find Puducherry · small UT locator
+                  </button>
                 </div>
 
                 <label htmlFor="presence-state-select" className="mt-5 block text-[10px] font-bold uppercase tracking-[0.16em] text-white/55">
