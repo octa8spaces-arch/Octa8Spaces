@@ -1,37 +1,33 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { collection, doc, getDoc, getDocs } from "firebase/firestore";
+import { collection, getDocs } from "firebase/firestore";
 import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+} from "framer-motion";
+import {
+  ArrowDownRight,
   ArrowUpRight,
-  CalendarDays,
-  UsersRound as Facebook,
-  Camera as Instagram,
-  BriefcaseBusiness as Linkedin,
+  Camera,
+  Clapperboard,
+  ExternalLink,
   LoaderCircle,
-  MapPin,
-  Newspaper,
-  Radio,
+  Play,
   Sparkles,
-  Video as Youtube,
+  Video,
 } from "lucide-react";
 
 import { db } from "../firebase/firebase";
 
-const FILTERS = [
-  { id: "all", label: "All updates" },
-  { id: "instagram", label: "Instagram" },
-  { id: "youtube", label: "YouTube" },
-  { id: "update", label: "Company updates" },
-];
+const INSTAGRAM_REEL_URL = "https://www.instagram.com/reel/DXhXW0dtS-9/";
+const YOUTUBE_CHANNEL_URL = "https://www.youtube.com/@octa8Spaces";
+const INSTAGRAM_EMBED_SCRIPT = "https://www.instagram.com/embed.js";
 
-const SOCIAL_PLATFORMS = [
-  { key: "instagram", label: "Instagram", Icon: Instagram },
-  { key: "youtube", label: "YouTube", Icon: Youtube },
-  { key: "linkedin", label: "LinkedIn", Icon: Linkedin },
-  { key: "facebook", label: "Facebook", Icon: Facebook },
-];
+let instagramScriptPromise = null;
 
-const safeExternalUrl = (value) => {
-  if (!value || typeof value !== "string") return "";
+const safeHttpsUrl = (value) => {
+  if (typeof value !== "string" || !value.trim()) return "";
+
   try {
     const parsed = new URL(value.trim());
     return parsed.protocol === "https:" ? parsed.href : "";
@@ -41,432 +37,472 @@ const safeExternalUrl = (value) => {
 };
 
 const getInstagramPermalink = (value) => {
-  const safeUrl = safeExternalUrl(value);
+  const safeUrl = safeHttpsUrl(value);
   if (!safeUrl) return "";
 
   try {
     const parsed = new URL(safeUrl);
-    if (!/(^|\.)instagram\.com$/i.test(parsed.hostname)) return "";
-    const match = parsed.pathname.match(/^\/(p|reel|tv)\/([\w-]+)/i);
+    const hostname = parsed.hostname.toLowerCase().replace(/^www\./, "");
+    if (!["instagram.com", "m.instagram.com"].includes(hostname)) return "";
+
+    const match = parsed.pathname.match(/^\/(p|reel|tv)\/([\w-]+)\/?$/i);
     if (!match) return "";
+
     return `https://www.instagram.com/${match[1].toLowerCase()}/${match[2]}/`;
   } catch {
     return "";
   }
 };
 
-const getYouTubeEmbedUrl = (value) => {
-  const safeUrl = safeExternalUrl(value);
-  if (!safeUrl) return "";
+const getYouTubeDetails = (value) => {
+  const safeUrl = safeHttpsUrl(value);
+  if (!safeUrl) return null;
 
   try {
     const parsed = new URL(safeUrl);
-    const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
+    const hostname = parsed.hostname.toLowerCase().replace(/^www\./, "");
+    const pathParts = parsed.pathname.split("/").filter(Boolean);
     let videoId = "";
+    let isShort = false;
 
-    if (host === "youtu.be") {
-      videoId = parsed.pathname.split("/").filter(Boolean)[0] || "";
-    } else if (["youtube.com", "m.youtube.com", "music.youtube.com"].includes(host)) {
-      if (parsed.pathname === "/watch") videoId = parsed.searchParams.get("v") || "";
-      else {
-        const parts = parsed.pathname.split("/").filter(Boolean);
-        if (["shorts", "embed", "live"].includes(parts[0])) videoId = parts[1] || "";
+    if (hostname === "youtu.be") {
+      videoId = pathParts[0] || "";
+    } else if (["youtube.com", "m.youtube.com", "music.youtube.com"].includes(hostname)) {
+      if (parsed.pathname === "/watch") {
+        videoId = parsed.searchParams.get("v") || "";
+      } else if (["shorts", "embed", "live"].includes(pathParts[0])) {
+        videoId = pathParts[1] || "";
+        isShort = pathParts[0] === "shorts";
       }
     } else {
-      return "";
+      return null;
     }
 
-    if (videoId && /^[\w-]{6,20}$/.test(videoId)) {
-      return `https://www.youtube-nocookie.com/embed/${videoId}?rel=0`;
-    }
+    if (!/^[\w-]{6,20}$/.test(videoId)) return null;
 
-    const playlistId = parsed.searchParams.get("list");
-    if (playlistId && /^[\w-]+$/.test(playlistId)) {
-      return `https://www.youtube-nocookie.com/embed/videoseries?list=${playlistId}`;
-    }
-
-    return "";
+    return {
+      videoId,
+      isShort,
+      embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&playsinline=1`,
+    };
   } catch {
-    return "";
+    return null;
   }
 };
 
-const formatDate = (value) => {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
+const loadInstagramEmbedScript = () => {
+  if (typeof window === "undefined") return Promise.reject(new Error("Instagram embeds require a browser."));
+  if (window.instgrm?.Embeds?.process) return Promise.resolve();
+
+  if (!instagramScriptPromise) {
+    instagramScriptPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = INSTAGRAM_EMBED_SCRIPT;
+      script.async = true;
+      script.onload = () => resolve();
+      script.onerror = () => {
+        instagramScriptPromise = null;
+        reject(new Error("Instagram embed script could not be loaded."));
+      };
+      document.body.appendChild(script);
+    });
+  }
+
+  return instagramScriptPromise;
+};
+
+const getItemTime = (item) => {
+  if (item.createdAt?.toMillis) return item.createdAt.toMillis();
+  if (item.createdAt?.seconds) return item.createdAt.seconds * 1000;
+  if (item.createdAt instanceof Date) return item.createdAt.getTime();
+  if (item.publishedAt) {
+    const dateValue = new Date(item.publishedAt).getTime();
+    if (Number.isFinite(dateValue)) return dateValue;
+  }
+  return Number(item.sortOrder || 0);
+};
+
+const formatDate = (item) => {
+  const value = item.createdAt?.toDate
+    ? item.createdAt.toDate()
+    : item.publishedAt
+      ? new Date(item.publishedAt)
+      : null;
+
+  if (!value || Number.isNaN(value.getTime())) return "";
+
   return new Intl.DateTimeFormat("en-IN", {
     day: "numeric",
     month: "short",
     year: "numeric",
-  }).format(date);
+  }).format(value);
 };
 
-function InstagramEmbed({ permalink }) {
+const InstagramEmbed = ({ url, title }) => {
+  const permalink = getInstagramPermalink(url);
+  const [scriptError, setScriptError] = useState(false);
+
   useEffect(() => {
+    let active = true;
+    setScriptError(false);
+
     if (!permalink) return undefined;
 
-    const processEmbeds = () => {
-      if (window.instgrm?.Embeds?.process) {
-        window.instgrm.Embeds.process();
-      }
-    };
-
-    let script = document.querySelector('script[src="https://www.instagram.com/embed.js"]');
-
-    if (!script) {
-      script = document.createElement("script");
-      script.src = "https://www.instagram.com/embed.js";
-      script.async = true;
-      script.defer = true;
-      script.onload = processEmbeds;
-      document.body.appendChild(script);
-    } else if (window.instgrm?.Embeds?.process) {
-      processEmbeds();
-    } else {
-      script.addEventListener("load", processEmbeds, { once: true });
-    }
+    loadInstagramEmbedScript()
+      .then(() => {
+        if (!active) return;
+        window.instgrm?.Embeds?.process();
+      })
+      .catch((error) => {
+        console.error("Instagram embed loading error:", error);
+        if (active) setScriptError(true);
+      });
 
     return () => {
-      if (script) script.removeEventListener("load", processEmbeds);
+      active = false;
     };
   }, [permalink]);
 
+  if (!permalink) return null;
+
   return (
-    <div className="flex min-h-[420px] items-start justify-center overflow-hidden bg-white p-2 sm:min-h-[500px]">
+    <div className="instagram-embed-shell relative mx-auto w-full max-w-[540px] rounded-[22px] bg-white p-2 shadow-[0_18px_55px_rgba(27,23,25,0.12)] sm:p-3">
       <blockquote
-        className="instagram-media"
+        className="instagram-media !mx-auto !w-full !max-w-[540px] !min-w-0 !border-0 !bg-white"
         data-instgrm-permalink={permalink}
         data-instgrm-version="14"
-        style={{
-          background: "#fff",
-          border: 0,
-          borderRadius: "12px",
-          boxShadow: "none",
-          margin: "0 auto",
-          maxWidth: "540px",
-          minWidth: "260px",
-          padding: 0,
-          width: "calc(100% - 4px)",
-        }}
-      />
-    </div>
-  );
-}
-
-function MediaCard({ item }) {
-  const instagramUrl = item.platform === "instagram" ? getInstagramPermalink(item.url) : "";
-  const youtubeUrl = item.platform === "youtube" ? getYouTubeEmbedUrl(item.url) : "";
-  const externalUrl = safeExternalUrl(item.url);
-  const cover = item.thumbnailUrl || (youtubeUrl ? "" : "");
-
-  return (
-    <article className="overflow-hidden rounded-2xl border border-neutral-border bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
-      {instagramUrl ? (
-        <InstagramEmbed permalink={instagramUrl} />
-      ) : youtubeUrl ? (
-        <div className="aspect-video bg-brand-charcoal">
-          <iframe
-            src={youtubeUrl}
-            title={item.title || "OCTA8 SPACES YouTube video"}
-            className="h-full w-full border-0"
-            loading="lazy"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            referrerPolicy="strict-origin-when-cross-origin"
-            allowFullScreen
-          />
-        </div>
-      ) : cover ? (
-        <img
-          src={cover}
-          alt={item.title || "OCTA8 SPACES update"}
-          loading="lazy"
-          className="aspect-[4/3] w-full object-cover"
-        />
-      ) : (
-        <div className="flex aspect-[4/3] items-center justify-center bg-gradient-to-br from-brand-charcoal to-[#3a3032] text-brand-gold">
-          <Newspaper size={42} strokeWidth={1.2} />
-        </div>
-      )}
-
-      <div className="p-5 sm:p-6">
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-brand-gold/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-brand-charcoal">
-            {item.category || (item.platform === "update" ? "Company update" : item.platform)}
+      >
+        <div className="flex min-h-[440px] flex-col items-center justify-center gap-4 rounded-xl bg-[#F7F6F3] px-6 text-center">
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-brand-gold shadow-sm">
+            <Camera size={24} />
           </span>
-          {item.publishedAt && (
-            <span className="inline-flex items-center gap-1.5 text-[11px] text-neutral-muted">
-              <CalendarDays size={13} />
-              {formatDate(item.publishedAt)}
-            </span>
-          )}
-        </div>
-
-        <h3 className="font-heading text-lg font-bold leading-snug text-brand-charcoal">
-          {item.title}
-        </h3>
-        {item.description && (
-          <p className="mt-2 line-clamp-3 text-sm leading-6 text-neutral-muted">
-            {item.description}
-          </p>
-        )}
-
-        {externalUrl && (
+          <span className="text-sm font-semibold text-brand-charcoal">
+            Loading Instagram post...
+          </span>
           <a
-            href={externalUrl}
+            href={permalink}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-5 flex items-center gap-3 rounded-lg border border-neutral-border p-2.5 text-xs font-bold text-brand-charcoal transition hover:border-brand-gold hover:bg-brand-gold/5 hover:text-brand-gold"
+            className="text-xs font-bold text-brand-gold underline underline-offset-4"
           >
-            {instagramUrl && cover && (
-              <img src={cover} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-md object-cover" />
-            )}
-            <span className="min-w-0 flex-1">
-              <span className="block">{instagramUrl ? "View on Instagram" : youtubeUrl ? "Watch on YouTube" : "Read more"}</span>
-              {instagramUrl && <span className="mt-1 block font-normal text-neutral-muted">Use this preview if the embedded post is unavailable.</span>}
-            </span>
-            <ArrowUpRight size={15} />
+            Open on Instagram
           </a>
-        )}
+        </div>
+      </blockquote>
 
-        {item.platform === "instagram" && !instagramUrl && (
-          <p className="mt-3 text-xs text-amber-700">This Instagram URL could not be embedded. Please check the link in the admin manager.</p>
-        )}
-        {item.platform === "youtube" && !youtubeUrl && (
-          <p className="mt-3 text-xs text-amber-700">This YouTube URL could not be embedded. Please check the link in the admin manager.</p>
-        )}
-      </div>
-    </article>
+      {scriptError && (
+        <p className="px-3 pb-3 text-center text-xs leading-5 text-neutral-muted">
+          Instagram could not load inside this page. Use the button below to view the original post.
+        </p>
+      )}
+
+      <a
+        href={permalink}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-neutral-border px-4 py-3 text-xs font-bold text-brand-charcoal transition hover:border-brand-gold hover:text-brand-gold"
+      >
+        {title || "View on Instagram"} <ExternalLink size={14} />
+      </a>
+    </div>
   );
-}
+};
+
+const YouTubeEmbed = ({ url, title, contentType }) => {
+  const details = getYouTubeDetails(url);
+  if (!details) return null;
+
+  const isShort = contentType === "Short" || details.isShort;
+
+  return (
+    <div className={`mx-auto w-full ${isShort ? "max-w-[340px]" : "max-w-[820px]"}`}>
+      <div className={`overflow-hidden rounded-[22px] bg-black shadow-[0_18px_55px_rgba(27,23,25,0.16)] ${isShort ? "aspect-[9/16]" : "aspect-video"}`}>
+        <iframe
+          src={details.embedUrl}
+          title={title || "OCTA8 SPACES video"}
+          className="h-full w-full border-0"
+          loading="lazy"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerPolicy="strict-origin-when-cross-origin"
+          allowFullScreen
+        />
+      </div>
+    </div>
+  );
+};
+
+const PresenceStory = ({ item, index, reduceMotion }) => {
+  const isInstagram = item.platform === "instagram";
+  const externalUrl = isInstagram
+    ? getInstagramPermalink(item.url)
+    : safeHttpsUrl(item.url);
+  const title = item.title?.trim() || (isInstagram ? "A moment from our Instagram" : "From our YouTube channel");
+  const dateLabel = formatDate(item);
+
+  return (
+    <motion.article
+      layout
+      initial={reduceMotion ? false : { opacity: 0, y: 38 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={{ duration: reduceMotion ? 0 : 0.65, ease: [0.22, 1, 0.36, 1] }}
+      className="group relative overflow-hidden rounded-[28px] border border-[#E8E1DA] bg-white shadow-[0_14px_48px_rgba(27,23,25,0.06)] transition-shadow duration-500 hover:shadow-[0_24px_70px_rgba(27,23,25,0.12)]"
+    >
+      <div className="grid items-center lg:grid-cols-12">
+        <div className={`relative bg-[#F0EDE7] p-3 sm:p-5 lg:col-span-7 ${index % 2 === 1 ? "lg:order-2" : ""}`}>
+          <div className="pointer-events-none absolute left-7 top-7 z-10 flex items-center gap-2 rounded-full border border-white/70 bg-white/90 px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.16em] text-brand-charcoal shadow-sm backdrop-blur">
+            {isInstagram ? <Camera size={13} /> : <Play size={13} />}
+            {isInstagram ? "Instagram story" : item.contentType === "Short" ? "YouTube short" : "YouTube video"}
+          </div>
+
+          <div className="flex min-h-[360px] items-center justify-center py-10 sm:min-h-[430px] lg:min-h-[520px]">
+            {isInstagram ? (
+              <InstagramEmbed url={item.url} title={title} />
+            ) : (
+              <YouTubeEmbed url={item.url} title={title} contentType={item.contentType} />
+            )}
+          </div>
+        </div>
+
+        <div className={`relative px-7 py-9 sm:px-10 sm:py-12 lg:col-span-5 lg:px-11 ${index % 2 === 1 ? "lg:order-1" : ""}`}>
+          <div className="mb-8 flex items-center justify-between gap-4">
+            <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-brand-gold">
+              OCTA8 SPACES / {String(index + 1).padStart(2, "0")}
+            </span>
+            {dateLabel && <span className="text-[10px] font-medium text-neutral-muted">{dateLabel}</span>}
+          </div>
+
+          <h3 className="max-w-xl font-heading text-2xl font-bold leading-[1.12] tracking-tight text-brand-charcoal sm:text-3xl lg:text-[2.5rem]">
+            {title}
+          </h3>
+
+          {item.description && (
+            <p className="mt-5 max-w-lg text-sm leading-7 text-neutral-muted sm:text-[15px]">
+              {item.description}
+            </p>
+          )}
+
+          <div className="mt-9 flex items-center gap-3 border-t border-neutral-border pt-6">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-offwhite text-brand-gold transition duration-300 group-hover:rotate-[-8deg] group-hover:bg-brand-gold group-hover:text-brand-charcoal">
+              {isInstagram ? <Camera size={17} /> : <Video size={17} />}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand-charcoal">
+                {isInstagram ? "Shared on Instagram" : "Published on YouTube"}
+              </p>
+              <p className="mt-1 text-[11px] text-neutral-muted">A story from our ongoing journey</p>
+            </div>
+            {externalUrl && (
+              <a
+                href={externalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Open ${title} on ${isInstagram ? "Instagram" : "YouTube"}`}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-neutral-border text-brand-charcoal transition duration-300 hover:border-brand-gold hover:bg-brand-gold hover:text-brand-charcoal"
+              >
+                <ArrowUpRight size={17} />
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+    </motion.article>
+  );
+};
 
 const Presence = () => {
   const [items, setItems] = useState([]);
-  const [socialLinks, setSocialLinks] = useState({});
-  const [activeFilter, setActiveFilter] = useState("all");
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
+  const [loadError, setLoadError] = useState(false);
+  const [activeFilter, setActiveFilter] = useState("all");
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     let cancelled = false;
 
-    const loadPresenceContent = async () => {
+    const loadItems = async () => {
+      setLoading(true);
       try {
-        const [mediaSnapshot, settingsSnapshot] = await Promise.all([
-          getDocs(collection(db, "presenceMedia")),
-          getDoc(doc(db, "presenceSettings", "socialLinks")),
-        ]);
-
-        const media = mediaSnapshot.docs
-          .map((document) => ({ id: document.id, ...document.data() }))
-          .filter((item) => item.isActive !== false)
-          .sort((a, b) => {
-            if (Boolean(a.isFeatured) !== Boolean(b.isFeatured)) {
-              return a.isFeatured ? -1 : 1;
-            }
-            const orderDifference = Number(a.sortOrder || 0) - Number(b.sortOrder || 0);
-            if (orderDifference !== 0) return orderDifference;
-            return new Date(b.publishedAt || 0) - new Date(a.publishedAt || 0);
-          });
+        const snapshot = await getDocs(collection(db, "presenceMedia"));
+        const loadedItems = snapshot.docs
+          .map((entry) => ({ id: entry.id, ...entry.data() }))
+          .filter(
+            (item) =>
+              item.isActive !== false &&
+              ["instagram", "youtube"].includes(item.platform) &&
+              (item.platform === "instagram"
+                ? Boolean(getInstagramPermalink(item.url))
+                : Boolean(getYouTubeDetails(item.url)))
+          )
+          .sort((a, b) => getItemTime(b) - getItemTime(a));
 
         if (!cancelled) {
-          setItems(media);
-          setSocialLinks(settingsSnapshot.exists() ? settingsSnapshot.data() : {});
-          setLoadError("");
+          setItems(loadedItems);
+          setLoadError(false);
         }
       } catch (error) {
-        console.error("Our Presence content loading error:", error);
-        if (!cancelled) setLoadError("We couldn't load the latest updates right now. Please try again shortly.");
+        console.error("Our Presence page load error:", error);
+        if (!cancelled) setLoadError(true);
       } finally {
         if (!cancelled) setLoading(false);
       }
     };
 
-    loadPresenceContent();
+    loadItems();
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const featuredItem = items.find((item) => item.isFeatured) || items[0];
+  const visibleItems = useMemo(() => {
+    if (activeFilter === "all") return items;
+    return items.filter((item) => item.platform === activeFilter);
+  }, [activeFilter, items]);
 
-  const filteredItems = useMemo(() => {
-    const matches = activeFilter === "all"
-      ? items
-      : items.filter((item) => item.platform === activeFilter);
-
-    // The featured story is already shown above the feed when "All updates" is selected.
-    return activeFilter === "all" && featuredItem
-      ? matches.filter((item) => item.id !== featuredItem.id)
-      : matches;
-  }, [activeFilter, featuredItem, items]);
+  const filters = [
+    { value: "all", label: "All stories", count: items.length },
+    { value: "instagram", label: "Instagram", count: items.filter((item) => item.platform === "instagram").length },
+    { value: "youtube", label: "YouTube", count: items.filter((item) => item.platform === "youtube").length },
+  ];
 
   return (
-    <main className="min-h-screen bg-brand-offwhite">
-      {/* EDITORIAL HERO */}
-      <section className="relative isolate overflow-hidden bg-brand-charcoal text-neutral-white">
-        <div className="pointer-events-none absolute -right-24 -top-28 -z-10 h-96 w-96 rounded-full bg-brand-gold/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-44 left-0 -z-10 h-96 w-96 rounded-full bg-brand-red/10 blur-3xl" />
-        <div className="mx-auto grid max-w-[1440px] gap-12 px-5 py-20 sm:px-8 sm:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:items-end lg:px-12 lg:py-28">
-          <div className="max-w-3xl">
-            <p className="mb-6 inline-flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.22em] text-brand-gold sm:text-xs">
-              <span className="h-px w-9 bg-brand-gold" />
-              OCTA8 SPACES · Our Presence
-            </p>
-            <h1 className="font-heading text-5xl font-bold leading-[1.02] tracking-[-0.045em] text-neutral-white sm:text-6xl lg:text-7xl">
-              Beyond spaces.
-              <span className="mt-2 block text-brand-gold">Into stories.</span>
+    <main className="overflow-hidden bg-brand-offwhite text-brand-charcoal">
+      <section className="relative isolate overflow-hidden bg-brand-charcoal text-white">
+        <div className="pointer-events-none absolute inset-0 opacity-[0.12]" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,.16) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.16) 1px, transparent 1px)", backgroundSize: "70px 70px" }} />
+        <div className="pointer-events-none absolute -right-40 -top-48 h-[520px] w-[520px] rounded-full border border-brand-gold/25" />
+        <div className="pointer-events-none absolute -right-20 -top-28 h-[360px] w-[360px] rounded-full border border-brand-gold/20" />
+        <div className="pointer-events-none absolute -bottom-44 left-[32%] h-[480px] w-[480px] rounded-full bg-brand-gold/10 blur-[100px]" />
+
+        <div className="relative mx-auto grid min-h-[510px] max-w-7xl items-end gap-12 px-5 pb-16 pt-28 sm:px-8 sm:pb-20 lg:grid-cols-[1.2fr_.8fr] lg:px-12 lg:pb-24">
+          <motion.div
+            initial={reduceMotion ? false : { opacity: 0, y: 26 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.75, ease: [0.22, 1, 0.36, 1] }}
+            className="max-w-3xl"
+          >
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/75 backdrop-blur">
+              <Sparkles size={13} className="text-brand-gold" /> Life at OCTA8 SPACES
+            </div>
+            <h1 className="mt-7 font-heading text-[2.8rem] font-bold leading-[1.02] tracking-[-0.045em] sm:text-6xl lg:text-[5.2rem] text-white/75">
+              The work.
+              <br />
+              <span className="text-brand-gold">The people.</span>
+              <br />
+              The stories.
             </h1>
-            <p className="mt-7 max-w-2xl text-sm leading-7 text-neutral-white/70 sm:text-base sm:leading-8">
-              Explore the projects, people, ideas and moments that shape our journey. Follow our latest work and updates from across OCTA8 SPACES.
+            <p className="mt-7 max-w-xl text-sm leading-7 text-white/65 sm:text-base sm:leading-8">
+              A collection of projects, progress and moments that bring our work to life. Watch the stories selected by our team.
             </p>
             <a
-              href="#latest-updates"
-              className="mt-9 inline-flex min-h-12 items-center gap-3 rounded-md bg-brand-gold px-6 py-3 text-sm font-bold text-brand-charcoal transition hover:-translate-y-0.5 hover:bg-[#D9A34F]"
+              href="#presence-stories"
+              className="mt-9 inline-flex items-center gap-3 rounded-full bg-brand-gold px-6 py-3.5 text-xs font-bold text-brand-charcoal transition duration-300 hover:-translate-y-1 hover:bg-[#D9A34F]"
             >
-              Explore our updates <ArrowUpRight size={17} />
+              Explore our stories <ArrowDownRight size={16} />
             </a>
-          </div>
+          </motion.div>
 
-          <div className="relative grid grid-cols-2 gap-3 lg:pb-2">
-            <div className="rounded-2xl border border-neutral-white/10 bg-neutral-white/[0.06] p-5 backdrop-blur-sm sm:p-6">
-              <Instagram size={25} className="text-brand-gold" />
-              <p className="mt-5 font-heading text-lg font-bold">Social moments</p>
-              <p className="mt-2 text-xs leading-5 text-neutral-white/55">Posts, Reels and the everyday work behind every project.</p>
-            </div>
-            <div className="mt-8 rounded-2xl border border-neutral-white/10 bg-neutral-white/[0.06] p-5 backdrop-blur-sm sm:p-6">
-              <Youtube size={25} className="text-brand-gold" />
-              <p className="mt-5 font-heading text-lg font-bold">Video stories</p>
-              <p className="mt-2 text-xs leading-5 text-neutral-white/55">Walkthroughs, installations and useful ideas.</p>
-            </div>
-            <div className="col-span-2 flex items-center gap-4 rounded-2xl border border-brand-gold/20 bg-brand-gold/10 p-5 sm:p-6">
-              <Sparkles size={25} className="shrink-0 text-brand-gold" />
-              <div>
-                <p className="font-heading text-lg font-bold">Projects. Progress. Possibilities.</p>
-                <p className="mt-1 text-xs leading-5 text-neutral-white/65">A closer look at what we're creating and where we're going.</p>
+          <motion.div
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.92, rotate: 3 }}
+            animate={{ opacity: 1, scale: 1, rotate: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.9, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+            className="relative hidden min-h-[310px] items-center justify-center lg:flex"
+          >
+            <div className="relative flex h-[280px] w-[280px] items-center justify-center rounded-full border border-brand-gold/35 bg-white/[0.025] shadow-[0_0_100px_rgba(203,142,53,0.10)]">
+              <div className="absolute inset-5 rounded-full border border-dashed border-white/15" />
+              <div className="absolute inset-12 rounded-full border border-brand-gold/25" />
+              <div className="flex h-28 w-28 items-center justify-center rounded-full bg-brand-gold text-brand-charcoal shadow-[0_0_60px_rgba(203,142,53,0.3)]">
+                <Clapperboard size={42} strokeWidth={1.5} />
               </div>
+              <span className="absolute -right-6 top-12 rounded-full border border-white/10 bg-[#292326] px-4 py-2 text-[9px] font-bold uppercase tracking-[0.18em] text-white/80">Projects</span>
+              <span className="absolute -bottom-2 left-3 rounded-full border border-white/10 bg-[#292326] px-4 py-2 text-[9px] font-bold uppercase tracking-[0.18em] text-white/80">Progress</span>
+              <span className="absolute -left-8 top-24 rounded-full border border-white/10 bg-[#292326] px-4 py-2 text-[9px] font-bold uppercase tracking-[0.18em] text-white/80">People</span>
             </div>
-          </div>
+          </motion.div>
         </div>
-      </section>
 
-      {/* SOCIAL CHANNELS */}
-      <section className="mx-auto max-w-[1440px] px-5 py-10 sm:px-8 lg:px-12 lg:py-14">
-        <div className="flex flex-col justify-between gap-4 border-b border-neutral-border pb-6 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-gold sm:text-xs">Stay connected</p>
-            <h2 className="mt-2 font-heading text-2xl font-bold text-brand-charcoal sm:text-3xl">Follow our journey</h2>
-          </div>
-          <p className="max-w-lg text-sm leading-6 text-neutral-muted">Find OCTA8 SPACES on your preferred platform and stay close to our latest work.</p>
-        </div>
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {SOCIAL_PLATFORMS.map(({ key, label, Icon }) => {
-            const href = safeExternalUrl(socialLinks[key]);
-            return (
-              <a
-                key={key}
-                href={href || undefined}
-                target={href ? "_blank" : undefined}
-                rel={href ? "noopener noreferrer" : undefined}
-                aria-disabled={!href}
-                className={`flex items-center justify-between rounded-xl border border-neutral-border bg-white p-4 transition ${href ? "hover:-translate-y-0.5 hover:border-brand-gold hover:shadow-sm" : "cursor-default opacity-60"}`}
-              >
-                <span className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-gold/10 text-brand-charcoal"><Icon size={20}/></span>
-                  <span className="text-sm font-bold text-brand-charcoal">{label}</span>
-                </span>
-                {href ? <ArrowUpRight size={17} className="text-brand-gold"/> : <span className="text-[10px] text-neutral-muted">Coming soon</span>}
+        <div className="relative border-t border-white/10">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8 lg:px-12">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/45">Follow our journey</p>
+            <div className="flex flex-wrap gap-3">
+              <a href={INSTAGRAM_REEL_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-xs font-semibold text-white/75 transition hover:text-brand-gold">
+                <Camera size={15} /> Instagram <ArrowUpRight size={13} />
               </a>
-            );
-          })}
+              <span className="h-4 w-px bg-white/20" />
+              <a href={YOUTUBE_CHANNEL_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-xs font-semibold text-white/75 transition hover:text-brand-gold">
+                <Play size={15} /> YouTube <ArrowUpRight size={13} />
+              </a>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* FEATURED STORY */}
-      {!loading && featuredItem && (
-        <section className="mx-auto max-w-[1440px] px-5 pb-12 sm:px-8 lg:px-12">
-          <div className="mb-5 flex items-center gap-3">
-            <span className="h-px w-8 bg-brand-gold" />
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-gold">Featured story</p>
-          </div>
-          <div className="grid overflow-hidden rounded-2xl border border-neutral-border bg-white shadow-sm lg:grid-cols-[1.1fr_0.9fr]">
-            <div className="relative min-h-[250px] bg-brand-charcoal sm:min-h-[360px]">
-              {featuredItem.thumbnailUrl ? (
-                <img src={featuredItem.thumbnailUrl} alt={featuredItem.title || "Featured OCTA8 SPACES story"} className="absolute inset-0 h-full w-full object-cover" loading="lazy"/>
-              ) : (
-                <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-brand-charcoal to-[#413638] text-brand-gold"><Radio size={58} strokeWidth={1}/></div>
-              )}
-              <span className="absolute left-5 top-5 rounded-full bg-brand-charcoal/80 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-neutral-white">Featured</span>
-            </div>
-            <div className="flex flex-col justify-center p-6 sm:p-10 lg:p-12">
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-gold">{featuredItem.category || "OCTA8 SPACES"}</p>
-              <h2 className="mt-3 font-heading text-2xl font-bold leading-tight text-brand-charcoal sm:text-3xl">{featuredItem.title}</h2>
-              <p className="mt-4 text-sm leading-7 text-neutral-muted">{featuredItem.description || "Explore this update from OCTA8 SPACES."}</p>
-              <div className="mt-6 flex flex-wrap items-center gap-3 text-xs text-neutral-muted">
-                {featuredItem.publishedAt && <span className="inline-flex items-center gap-1.5"><CalendarDays size={14}/>{formatDate(featuredItem.publishedAt)}</span>}
-                <span className="capitalize">{featuredItem.platform === "update" ? "Company update" : featuredItem.platform}</span>
-              </div>
-              {safeExternalUrl(featuredItem.url) && (
-                <a href={safeExternalUrl(featuredItem.url)} target="_blank" rel="noopener noreferrer" className="mt-7 inline-flex w-fit items-center gap-2 rounded-md bg-brand-charcoal px-5 py-3 text-xs font-bold text-neutral-white transition hover:bg-brand-gold hover:text-brand-charcoal">
-                  View story <ArrowUpRight size={15}/>
-                </a>
-              )}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* COMBINED MEDIA FEED */}
-      <section id="latest-updates" className="mx-auto max-w-[1440px] px-5 pb-20 sm:px-8 lg:px-12 lg:pb-24">
-        <div className="flex flex-col justify-between gap-5 border-b border-neutral-border pb-6 md:flex-row md:items-end">
+      <section id="presence-stories" className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:px-12 lg:py-24">
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0, y: 22 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.6 }}
+          transition={{ duration: reduceMotion ? 0 : 0.55 }}
+          className="mb-9 flex flex-col justify-between gap-6 border-b border-neutral-border pb-7 md:flex-row md:items-end"
+        >
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-gold sm:text-xs">The latest from us</p>
-            <h2 className="mt-2 font-heading text-2xl font-bold text-brand-charcoal sm:text-3xl">Updates & media</h2>
-            <p className="mt-2 text-sm text-neutral-muted">One place for our social posts, videos and company news.</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-brand-gold">A living journal</p>
+            <h2 className="mt-3 font-heading text-3xl font-bold tracking-tight text-brand-charcoal sm:text-4xl">Stories from our journey</h2>
+            <p className="mt-3 max-w-xl text-sm leading-7 text-neutral-muted">The latest moments, milestones and videos that the OCTA8 SPACES team has chosen to share.</p>
           </div>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter media feed">
-            {FILTERS.map((filter) => (
+
+          <div className="flex flex-wrap gap-2">
+            {filters.map((filter) => (
               <button
-                key={filter.id}
+                key={filter.value}
                 type="button"
-                onClick={() => setActiveFilter(filter.id)}
-                aria-pressed={activeFilter === filter.id}
-                className={`rounded-full px-4 py-2 text-xs font-semibold transition ${activeFilter === filter.id ? "bg-brand-charcoal text-neutral-white" : "border border-neutral-border bg-white text-neutral-muted hover:border-brand-gold hover:text-brand-charcoal"}`}
+                onClick={() => setActiveFilter(filter.value)}
+                className={`inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-[11px] font-bold transition duration-300 ${activeFilter === filter.value ? "border-brand-charcoal bg-brand-charcoal text-white shadow-lg shadow-brand-charcoal/10" : "border-neutral-border bg-white text-neutral-muted hover:border-brand-gold hover:text-brand-charcoal"}`}
               >
                 {filter.label}
+                <span className={`rounded-full px-1.5 py-0.5 text-[9px] ${activeFilter === filter.value ? "bg-white/15 text-white" : "bg-brand-offwhite text-neutral-muted"}`}>{filter.count}</span>
               </button>
             ))}
           </div>
-        </div>
+        </motion.div>
 
         {loading ? (
-          <div className="flex min-h-64 items-center justify-center gap-3 text-sm text-neutral-muted"><LoaderCircle size={21} className="animate-spin text-brand-gold"/> Loading our latest updates...</div>
+          <div className="flex min-h-72 items-center justify-center gap-3 text-sm text-neutral-muted">
+            <LoaderCircle size={21} className="animate-spin text-brand-gold" /> Loading our stories...
+          </div>
         ) : loadError ? (
-          <div role="alert" className="mt-8 rounded-xl border border-brand-red/20 bg-white p-8 text-center text-sm text-neutral-muted">{loadError}</div>
-        ) : filteredItems.length === 0 ? (
-          <div className="mt-8 rounded-2xl border border-dashed border-neutral-border bg-white px-6 py-16 text-center">
-            <Newspaper size={38} className="mx-auto text-brand-gold"/>
-            <h3 className="mt-4 font-heading text-xl font-bold text-brand-charcoal">New stories are on the way</h3>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-neutral-muted">We're preparing our latest projects, videos and updates. Follow our social channels to stay connected.</p>
+          <div className="rounded-[24px] border border-neutral-border bg-white px-6 py-16 text-center">
+            <p className="font-heading text-xl font-bold text-brand-charcoal">Our stories are temporarily unavailable.</p>
+            <p className="mt-2 text-sm text-neutral-muted">Please refresh this page and try again.</p>
+          </div>
+        ) : visibleItems.length === 0 ? (
+          <div className="rounded-[24px] border border-dashed border-neutral-border bg-white px-6 py-16 text-center">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand-offwhite text-brand-gold"><Clapperboard size={25} /></span>
+            <h3 className="mt-5 font-heading text-xl font-bold text-brand-charcoal">New stories are on the way.</h3>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-7 text-neutral-muted">Our latest Instagram posts and YouTube videos will appear here when our team adds them.</p>
+            <a href={YOUTUBE_CHANNEL_URL} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex items-center gap-2 text-xs font-bold text-brand-charcoal transition hover:text-brand-gold">Visit our YouTube channel <ArrowUpRight size={14} /></a>
           </div>
         ) : (
-          <div className="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-            {filteredItems.map((item) => <MediaCard key={item.id} item={item}/>) }
+          <div className="space-y-8 sm:space-y-10">
+            <AnimatePresence mode="popLayout">
+              {visibleItems.map((item, index) => (
+                <PresenceStory key={item.id} item={item} index={index} reduceMotion={reduceMotion} />
+              ))}
+            </AnimatePresence>
           </div>
         )}
       </section>
 
-      {/* SERVICE PRESENCE STRIP */}
-      <section className="bg-brand-charcoal text-neutral-white">
-        <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-5 py-10 sm:px-8 md:flex-row md:items-center md:justify-between lg:px-12">
-          <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-gold/15 text-brand-gold"><MapPin size={21}/></span>
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-gold">Our service presence</p>
-              <p className="mt-1 text-sm font-semibold text-neutral-white">Telangana · Andhra Pradesh · Puducherry</p>
-            </div>
+      <section className="relative overflow-hidden bg-[#EDE8E0]">
+        <div className="pointer-events-none absolute -right-20 -top-32 h-80 w-80 rounded-full border border-brand-gold/20" />
+        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 py-12 sm:px-8 md:flex-row md:items-center md:justify-between lg:px-12 lg:py-16">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-brand-gold">Stay connected</p>
+            <h2 className="mt-2 font-heading text-2xl font-bold text-brand-charcoal sm:text-3xl">More of what we do, where we share it.</h2>
+            <p className="mt-2 text-sm leading-6 text-neutral-muted">Follow OCTA8 SPACES for more projects, videos and updates.</p>
           </div>
-          <p className="max-w-xl text-xs leading-6 text-neutral-white/55">Wherever your next project takes shape, we'd be happy to hear from you.</p>
+          <a href={YOUTUBE_CHANNEL_URL} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center gap-3 rounded-full bg-brand-charcoal px-6 py-3.5 text-xs font-bold text-white transition duration-300 hover:-translate-y-1 hover:bg-brand-gold hover:text-brand-charcoal">
+            Explore our YouTube <ArrowUpRight size={15} />
+          </a>
         </div>
       </section>
     </main>
