@@ -1,16 +1,23 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Theme colours are stored as RGB channels so Tailwind opacity classes such
+ * as bg-brand-gold/15 and text-neutral-white/70 continue to work.
+ */
 :root {
-  --brand-charcoal: #1B1719;
-  --brand-gold: #CB8E35;
-  --brand-red: #E6131A;
-  --brand-offwhite: #d1a112;
+  --brand-charcoal: 27 23 25;
+  --brand-gold: 203 142 53;
+  --brand-red: 230 19 26;
+  --brand-offwhite: 247 246 243;
 
-  --text-muted: #71696A;
-  --border-color: #E8E1DA;
+  --neutral-white: 255 255 255;
+  --neutral-muted: 113 105 106;
+  --neutral-border: 232 225 218;
+
+  --text-muted: rgb(var(--neutral-muted));
+  --border-color: rgb(var(--neutral-border));
 }
 
 html {
@@ -19,19 +26,16 @@ html {
 
 body {
   margin: 0;
-  background: var(--brand-offwhite);
-  color: var(--brand-charcoal);
-
+  background-color: rgb(var(--brand-offwhite));
+  color: rgb(var(--brand-charcoal));
   font-family: "IBM Plex Sans", sans-serif;
   font-size: 16px;
   font-weight: 400;
   line-height: 1.65;
-
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Headings */
 h1,
 h2,
 h3,
@@ -39,23 +43,20 @@ h4,
 h5,
 h6 {
   font-family: "Archivo", sans-serif;
-  color: var(--brand-charcoal);
+  color: rgb(var(--brand-charcoal));
   font-weight: 600;
   line-height: 1.2;
 }
 
-/* Main heading */
 h1 {
   font-weight: 700;
   letter-spacing: -0.035em;
 }
 
-/* Paragraphs */
 p {
   font-family: "IBM Plex Sans", sans-serif;
 }
 
-/* Navigation, buttons and links */
 button,
 nav,
 a {
@@ -63,15 +64,13 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Form elements */
 input,
 textarea,
 select {
   font-family: "IBM Plex Sans", sans-serif;
 }
 
-/* Text selection */
 ::selection {
-  background: var(--brand-gold);
-  color: var(--brand-charcoal);
+  background: rgb(var(--brand-gold));
+  color: rgb(var(--brand-charcoal));
 }

@@ -1,35 +1,29 @@
-
 /** @type {import('tailwindcss').Config} */
 
 module.exports = {
-  content: [
-    "./src/**/*.{js,jsx,ts,tsx}",
-    "./public/index.html",
-  ],
-
+  content: ["./src/**/*.{js,jsx,ts,tsx}", "./public/index.html"],
   theme: {
     extend: {
-colors: {
-  brand: {
-    charcoal: "#1B1719",
-    gold: "#CB8E35",
-    red: "#E6131A",
-    offwhite: "#E9E6E1",
-  },
-
-  neutral: {
-    white: "#F4F3F0",
-    muted: "#71696A",
-    border: "#E2E9E5",
-  },
-},
-
+      colors: {
+        // Redirect Tailwind’s common white utility to the editable neutral-white colour.
+        white: "rgb(var(--neutral-white) / <alpha-value>)",
+        brand: {
+          charcoal: "rgb(var(--brand-charcoal) / <alpha-value>)",
+          gold: "rgb(var(--brand-gold) / <alpha-value>)",
+          red: "rgb(var(--brand-red) / <alpha-value>)",
+          offwhite: "rgb(var(--brand-offwhite) / <alpha-value>)",
+        },
+        neutral: {
+          white: "rgb(var(--neutral-white) / <alpha-value>)",
+          muted: "rgb(var(--neutral-muted) / <alpha-value>)",
+          border: "rgb(var(--neutral-border) / <alpha-value>)",
+        },
+      },
       fontFamily: {
         sans: ["IBM Plex Sans", "sans-serif"],
         heading: ["Archivo", "sans-serif"],
       },
     },
   },
-
   plugins: [],
 };
