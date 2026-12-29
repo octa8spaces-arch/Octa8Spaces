@@ -19,12 +19,14 @@ import {
 } from "lucide-react";
 
 const PROJECTS_REF = doc(db, "featuredProjectsSection", "content");
+
 const PROJECT_CATEGORIES = [
   "Residential Solar",
   "Commercial Solar",
   "Industrial Solar",
   "PM Surya Ghar",
 ];
+
 const inputClass =
   "mt-2 w-full rounded-xl border border-neutral-border bg-white px-4 py-3 text-sm text-brand-charcoal outline-none transition placeholder:text-neutral-muted/60 focus:border-brand-gold focus:ring-2 focus:ring-brand-gold/15";
 
@@ -91,6 +93,11 @@ const createProject = (sortOrder) => ({
 
 const FeaturedProjectsManager = () => {
   const [projects, setProjects] = useState([]);
+  const [heroSlides, setHeroSlides] = useState([]);
+  const [heroSource, setHeroSource] = useState("cloudinary");
+  const [heroDriveDraft, setHeroDriveDraft] = useState("");
+  const [uploadingHero, setUploadingHero] = useState(false);
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingId, setUploadingId] = useState(null);
@@ -134,7 +141,25 @@ const FeaturedProjectsManager = () => {
                 })
             : [];
 
+          const savedHeroSlides = Array.isArray(data.heroSlides)
+            ? data.heroSlides
+                .filter((slide) => slide && (slide.url || slide.originalUrl))
+                .map((slide) => ({
+                  id: slide.id || makeImageId(),
+                  url: slide.url || slide.originalUrl || "",
+                  source:
+                    slide.source ||
+                    (extractDriveFileId(slide.originalUrl || slide.url)
+                      ? "googleDrive"
+                      : "cloudinary"),
+                  originalUrl: slide.originalUrl || "",
+                  publicId: slide.publicId || "",
+                  caption: slide.caption || "",
+                }))
+            : [];
+
           setProjects(savedProjects);
+          setHeroSlides(savedHeroSlides);
         }
       } catch (error) {
         console.error("Featured projects loading error:", error);
@@ -173,8 +198,13 @@ const FeaturedProjectsManager = () => {
   };
 
   const addProject = () => {
-    setProjects((current) => [...current, createProject(current.length + 1)]);
-    showMessage("New project added. Add its image and project details.");
+    setProjects((current) => [
+      { ...createProject(current.length + 1), isNew: true },
+      ...current,
+    ]);
+    showMessage(
+      "New project added at the top. Add its image and project details."
+    );
   };
 
   const deleteProject = (id) => {
@@ -209,6 +239,122 @@ const FeaturedProjectsManager = () => {
     updateProjectFields(project.id, { imageSource: source });
   };
 
+  // Dedicated Hero Slides handlers
+  const handleHeroUpload = async (fileList) => {
+    const files = Array.from(fileList || []).filter(Boolean);
+    if (!files.length) return;
+
+    const allowed = files.slice(0, Math.max(0, 8 - heroSlides.length));
+    if (!allowed.length) {
+      showMessage("You can add up to 8 hero banner slides.", "error");
+      return;
+    }
+
+    try {
+      setUploadingHero(true);
+      let completed = 0;
+
+      for (const file of allowed) {
+        showMessage(
+          `Uploading hero slide ${completed + 1} of ${allowed.length} to Cloudinary...`
+        );
+        const result = await uploadImage(file);
+        setHeroSlides((current) => [
+          ...current,
+          {
+            id: makeImageId(),
+            url: result.url,
+            source: "cloudinary",
+            originalUrl: "",
+            publicId: result.publicId || "",
+            caption: "",
+          },
+        ]);
+        completed += 1;
+      }
+
+      showMessage(
+        `${completed} hero slide${completed === 1 ? "" : "s"} added. Click Save changes.`,
+        "success"
+      );
+    } catch (error) {
+      console.error("Hero slide upload error:", error);
+      showMessage(error.message || "Hero slide upload failed.", "error");
+    } finally {
+      setUploadingHero(false);
+    }
+  };
+
+  const addHeroDriveSlide = () => {
+    const value = heroDriveDraft.trim();
+    const fileId = extractDriveFileId(value);
+
+    if (!fileId) {
+      showMessage(
+        "Paste a valid Google Drive file-sharing link, not a folder link.",
+        "error"
+      );
+      return;
+    }
+
+    const duplicate = heroSlides.some(
+      (slide) => extractDriveFileId(slide.originalUrl || slide.url) === fileId
+    );
+
+    if (duplicate) {
+      showMessage("This Google Drive image is already in hero slides.", "error");
+      return;
+    }
+
+    if (heroSlides.length >= 8) {
+      showMessage("You can add up to 8 hero banner slides.", "error");
+      return;
+    }
+
+    setHeroSlides((current) => [
+      ...current,
+      {
+        id: makeImageId(),
+        url: getDriveImageCandidates(value, 1920)[0],
+        source: "googleDrive",
+        originalUrl: value,
+        publicId: "",
+        caption: "",
+      },
+    ]);
+    setHeroDriveDraft("");
+    showMessage(
+      "Google Drive hero slide added. Check the preview, then click Save changes.",
+      "success"
+    );
+  };
+
+  const removeHeroSlide = (slideId) => {
+    setHeroSlides((current) => current.filter((slide) => slide.id !== slideId));
+  };
+
+  const moveHeroSlide = (index, direction) => {
+    const nextIndex = index + direction;
+    if (nextIndex < 0 || nextIndex >= heroSlides.length) return;
+    setHeroSlides((current) => {
+      const updated = [...current];
+      [updated[index], updated[nextIndex]] = [
+        updated[nextIndex],
+        updated[index],
+      ];
+      return updated;
+    });
+  };
+
+  const updateHeroSlideCaption = (slideId, caption) => {
+    setHeroSlides((current) =>
+      current.map((slide) =>
+        slide.id === slideId ? { ...slide, caption } : slide
+      )
+    );
+  };
+
+  // Project Gallery handlers
   const handleImageUpload = async (id, fileList) => {
     const files = Array.from(fileList || []).filter(Boolean);
     if (!files.length) return;
@@ -341,16 +487,16 @@ const FeaturedProjectsManager = () => {
     );
   };
 
-  const getProjectPreviewCandidates = (image) => {
+  const getProjectPreviewCandidates = (image, width = 1600) => {
     if (!image) return [];
     if (image.source === "googleDrive" || extractDriveFileId(image.originalUrl)) {
-      return getDriveImageCandidates(image.originalUrl || image.url);
+      return getDriveImageCandidates(image.originalUrl || image.url, width);
     }
     return image.url ? [image.url] : [];
   };
 
   const saveProjects = async () => {
-    if (uploadingId !== null) {
+    if (uploadingId !== null || uploadingHero) {
       showMessage("Please wait until the image upload finishes.", "error");
       return;
     }
@@ -379,9 +525,15 @@ const FeaturedProjectsManager = () => {
 
     try {
       setSaving(true);
-      showMessage("Saving projects...");
+      showMessage("Saving projects and hero slides...");
 
-      const sortedProjects = projects.map((project, index) => {
+      // Place unsaved new projects at the bottom once saved.
+      const orderedProjects = [
+        ...projects.filter((project) => !project.isNew),
+        ...projects.filter((project) => project.isNew),
+      ];
+
+      const sortedProjects = orderedProjects.map((project, index) => {
         const images = normalizeProjectImages(project).map((image) => ({
           id: image.id || makeImageId(),
           url:
@@ -395,7 +547,7 @@ const FeaturedProjectsManager = () => {
           publicId: image.source === "googleDrive" ? "" : image.publicId || "",
         }));
         const primaryImage = images[0];
-        const { driveLinkDraft, ...projectFields } = project;
+        const { driveLinkDraft, isNew, ...projectFields } = project;
 
         return {
           ...projectFields,
@@ -410,13 +562,29 @@ const FeaturedProjectsManager = () => {
         };
       });
 
+      const cleanedHeroSlides = heroSlides.map((slide) => ({
+        id: slide.id || makeImageId(),
+        url:
+          slide.source === "googleDrive"
+            ? getDriveImageCandidates(slide.originalUrl || slide.url, 1920)[0] ||
+              slide.url
+            : slide.url,
+        source: slide.source === "googleDrive" ? "googleDrive" : "cloudinary",
+        originalUrl:
+          slide.source === "googleDrive" ? slide.originalUrl || slide.url : "",
+        publicId: slide.source === "googleDrive" ? "" : slide.publicId || "",
+        caption: slide.caption || "",
+      }));
+
       await setDoc(PROJECTS_REF, {
         projects: sortedProjects,
+        heroSlides: cleanedHeroSlides,
         updatedAt: new Date().toISOString(),
       });
 
       setProjects(sortedProjects);
-      showMessage("Projects saved successfully.", "success");
+      setHeroSlides(cleanedHeroSlides);
+      showMessage("Projects and hero slides saved successfully.", "success");
     } catch (error) {
       console.error("Featured projects save error:", error);
       showMessage(
@@ -448,8 +616,8 @@ const FeaturedProjectsManager = () => {
             Our Projects
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-6 text-neutral-white/60">
-            Add project photos and details. Choose Cloudinary upload or a public
-            Google Drive image link.
+            Manage dedicated landscape hero slides and your project portfolio
+            using Cloudinary upload or public Google Drive links.
           </p>
         </div>
 
@@ -464,7 +632,7 @@ const FeaturedProjectsManager = () => {
           <button
             type="button"
             onClick={saveProjects}
-            disabled={saving || uploadingId !== null}
+            disabled={saving || uploadingId !== null || uploadingHero}
             className="inline-flex items-center gap-2 rounded-full bg-brand-gold px-5 py-3 text-sm font-bold text-brand-charcoal transition hover:bg-[#D9A34D] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? (
@@ -476,21 +644,6 @@ const FeaturedProjectsManager = () => {
           </button>
         </div>
       </header>
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-heading text-lg font-semibold text-brand-charcoal">
-            Project collection
-          </h2>
-          <p className="mt-1 text-xs text-neutral-muted">
-            Arrange the order using the arrows. The first three active projects
-            are featured on the homepage.
-          </p>
-        </div>
-        <span className="rounded-full bg-brand-gold/10 px-4 py-2 text-xs font-semibold text-brand-charcoal">
-          {projects.length} {projects.length === 1 ? "project" : "projects"}
-        </span>
-      </div>
 
       {message && (
         <div
@@ -506,6 +659,212 @@ const FeaturedProjectsManager = () => {
           {message}
         </div>
       )}
+
+      {/* Dedicated Hero Background Slides */}
+      <section className="rounded-2xl border border-neutral-border bg-white p-5 shadow-[0_8px_28px_rgba(27,23,25,0.035)] sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-neutral-border pb-4">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#A8742A]">
+              Projects page hero
+            </p>
+            <h2 className="mt-1 font-heading text-lg font-semibold text-brand-charcoal">
+              Hero Background Slides
+            </h2>
+            <p className="mt-1 text-xs text-neutral-muted">
+              Use wide landscape photos (16:9, e.g. 1920×1080) so nothing gets
+              cropped in the auto-moving hero banner.
+            </p>
+          </div>
+          <span className="rounded-full bg-brand-gold/10 px-3 py-1.5 text-xs font-semibold text-brand-charcoal">
+            {heroSlides.length}/8 slides
+          </span>
+        </div>
+
+        <div className="mt-5 grid gap-5 lg:grid-cols-[320px_1fr]">
+          {/* Source picker & add controls */}
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-2 rounded-xl border border-neutral-border bg-brand-offwhite p-1">
+              <button
+                type="button"
+                aria-pressed={heroSource === "cloudinary"}
+                onClick={() => setHeroSource("cloudinary")}
+                className={`rounded-lg px-3 py-2.5 text-xs font-semibold transition ${
+                  heroSource === "cloudinary"
+                    ? "bg-white text-brand-charcoal shadow-sm ring-1 ring-brand-gold/30"
+                    : "text-neutral-muted hover:text-brand-charcoal"
+                }`}
+              >
+                <Upload size={14} className="mr-1.5 inline" />
+                Cloudinary
+              </button>
+              <button
+                type="button"
+                aria-pressed={heroSource === "googleDrive"}
+                onClick={() => setHeroSource("googleDrive")}
+                className={`rounded-lg px-3 py-2.5 text-xs font-semibold transition ${
+                  heroSource === "googleDrive"
+                    ? "bg-white text-brand-charcoal shadow-sm ring-1 ring-brand-gold/30"
+                    : "text-neutral-muted hover:text-brand-charcoal"
+                }`}
+              >
+                <Link2 size={14} className="mr-1.5 inline" />
+                Google Drive
+              </button>
+            </div>
+
+            {heroSource === "googleDrive" ? (
+              <div className="space-y-2">
+                <input
+                  type="url"
+                  value={heroDriveDraft}
+                  onChange={(e) => setHeroDriveDraft(e.target.value)}
+                  placeholder="https://drive.google.com/file/d/.../view"
+                  className={inputClass}
+                />
+                <button
+                  type="button"
+                  onClick={addHeroDriveSlide}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-brand-gold px-4 py-2.5 text-xs font-semibold text-brand-charcoal transition hover:bg-brand-gold/10"
+                >
+                  <Plus size={15} /> Add Drive hero slide
+                </button>
+                <p className="text-[11px] leading-5 text-neutral-muted">
+                  Set file access to Anyone with the link → Viewer.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-brand-gold px-4 py-3 text-xs font-semibold text-brand-charcoal transition hover:bg-brand-gold/10">
+                  <Upload size={15} />
+                  {uploadingHero ? "Uploading..." : "Upload landscape slides"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/avif"
+                    multiple
+                    className="hidden"
+                    disabled={uploadingHero || heroSlides.length >= 8}
+                    onChange={(e) => {
+                      if (e.target.files?.length) handleHeroUpload(e.target.files);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                <p className="text-center text-[11px] text-neutral-muted">
+                  Best size: 1920×1080 (16:9) · JPG, PNG, WEBP or AVIF
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* 16:9 Slide previews */}
+          {heroSlides.length === 0 ? (
+            <div className="flex min-h-[140px] flex-col items-center justify-center rounded-xl border border-dashed border-neutral-border bg-brand-offwhite/60 px-6 text-center text-xs text-neutral-muted">
+              <ImageIcon size={26} className="text-brand-gold" />
+              <p className="mt-2">
+                No hero slides yet. Add wide 16:9 images for the best look.
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {heroSlides.map((slide, idx) => {
+                const previewCandidates = getProjectPreviewCandidates(
+                  slide,
+                  1920
+                );
+                const slideKey = `hero-${slide.id}`;
+                const previewSrc =
+                  previewCandidates[previewErrors[slideKey] || 0];
+
+                return (
+                  <div
+                    key={slide.id}
+                    className="overflow-hidden rounded-xl border border-neutral-border bg-[#EEEAE4]"
+                  >
+                    <div className="relative aspect-[16/9]">
+                      {previewSrc ? (
+                        <img
+                          key={`${slideKey}-${previewSrc}`}
+                          src={previewSrc}
+                          alt={slide.caption || `Hero slide ${idx + 1}`}
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full object-cover"
+                          onError={() =>
+                            setPreviewErrors((current) => ({
+                              ...current,
+                              [slideKey]: (current[slideKey] || 0) + 1,
+                            }))
+                          }
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center text-xs text-neutral-muted">
+                          Preview unavailable
+                        </div>
+                      )}
+                      <span className="absolute left-2 top-2 rounded-full bg-brand-charcoal/80 px-2 py-0.5 text-[10px] font-bold text-white">
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
+                      <div className="absolute right-2 top-2 flex gap-1">
+                        <button
+                          type="button"
+                          onClick={() => moveHeroSlide(idx, -1)}
+                          disabled={idx === 0}
+                          aria-label="Move slide up"
+                          className="rounded bg-white/95 p-1 text-brand-charcoal shadow disabled:opacity-30"
+                        >
+                          <ArrowUp size={12} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveHeroSlide(idx, 1)}
+                          disabled={idx === heroSlides.length - 1}
+                          aria-label="Move slide down"
+                          className="rounded bg-white/95 p-1 text-brand-charcoal shadow disabled:opacity-30"
+                        >
+                          <ArrowDown size={12} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeHeroSlide(slide.id)}
+                          aria-label="Remove slide"
+                          className="rounded bg-white/95 p-1 text-brand-red shadow"
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      </div>
+                    </div>
+                    <div className="bg-white p-2.5">
+                      <input
+                        type="text"
+                        value={slide.caption || ""}
+                        onChange={(e) =>
+                          updateHeroSlideCaption(slide.id, e.target.value)
+                        }
+                        placeholder="Optional caption (e.g. 5kW Rooftop · Hyderabad)"
+                        className="w-full rounded-lg border border-neutral-border px-3 py-1.5 text-xs outline-none focus:border-brand-gold"
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-heading text-lg font-semibold text-brand-charcoal">
+            Project collection
+          </h2>
+          <p className="mt-1 text-xs text-neutral-muted">
+            Arrange the order using the arrows. The first three active projects
+            are featured on the homepage.
+          </p>
+        </div>
+        <span className="rounded-full bg-brand-gold/10 px-4 py-2 text-xs font-semibold text-brand-charcoal">
+          {projects.length} {projects.length === 1 ? "project" : "projects"}
+        </span>
+      </div>
 
       {projects.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-neutral-border bg-white px-6 py-16 text-center">
@@ -549,6 +908,11 @@ const FeaturedProjectsManager = () => {
                     <div className="min-w-0">
                       <p className="truncate font-semibold text-brand-charcoal">
                         {project.title || "Untitled project"}
+                        {project.isNew && (
+                          <span className="ml-2 rounded-full bg-brand-gold/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-charcoal">
+                            New · Unsaved
+                          </span>
+                        )}
                       </p>
                       <p className="mt-0.5 text-[11px] text-neutral-muted">
                         {project.category || "Add a category"}
@@ -863,30 +1227,36 @@ const FeaturedProjectsManager = () => {
                     </label>
 
                     <label>
-  <span className="text-xs font-semibold text-brand-charcoal">
-    Category *
-  </span>
-  <select
-    value={project.category || ""}
-    onChange={(event) =>
-      updateProject(project.id, "category", event.target.value)
-    }
-    className={inputClass}
-  >
-    <option value="" disabled>
-      Select a category
-    </option>
-    {PROJECT_CATEGORIES.map((category) => (
-      <option key={category} value={category}>
-        {category}
-      </option>
-    ))}
-    {/* Preserve any existing custom category saved earlier in Firestore */}
-    {project.category && !PROJECT_CATEGORIES.includes(project.category) && (
-      <option value={project.category}>{project.category}</option>
-    )}
-  </select>
-</label>
+                      <span className="text-xs font-semibold text-brand-charcoal">
+                        Category *
+                      </span>
+                      <select
+                        value={project.category || ""}
+                        onChange={(event) =>
+                          updateProject(
+                            project.id,
+                            "category",
+                            event.target.value
+                          )
+                        }
+                        className={inputClass}
+                      >
+                        <option value="" disabled>
+                          Select a category
+                        </option>
+                        {PROJECT_CATEGORIES.map((category) => (
+                          <option key={category} value={category}>
+                            {category}
+                          </option>
+                        ))}
+                        {project.category &&
+                          !PROJECT_CATEGORIES.includes(project.category) && (
+                            <option value={project.category}>
+                              {project.category}
+                            </option>
+                          )}
+                      </select>
+                    </label>
 
                     <label>
                       <span className="text-xs font-semibold text-brand-charcoal">
@@ -1003,7 +1373,7 @@ const FeaturedProjectsManager = () => {
           <button
             type="button"
             onClick={saveProjects}
-            disabled={saving || uploadingId !== null}
+            disabled={saving || uploadingId !== null || uploadingHero}
             className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-charcoal px-6 py-3 text-sm font-semibold text-white transition hover:bg-brand-gold hover:text-brand-charcoal disabled:opacity-50"
           >
             {saving ? (
@@ -1011,7 +1381,7 @@ const FeaturedProjectsManager = () => {
             ) : (
               <Save size={17} />
             )}
-            {saving ? "Saving..." : "Save all projects"}
+            {saving ? "Saving..." : "Save all changes"}
           </button>
         </div>
       )}

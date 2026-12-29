@@ -1,4 +1,3 @@
-
 import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 
 import Hero from "../components/home/HeroSection";
@@ -22,6 +21,10 @@ const WhyChooseUsSection = lazy(() =>
 
 const FeaturedProjectsSection = lazy(() =>
   import("../components/home/FeaturedProjectsSection")
+);
+
+const YouTubeShowcaseSection = lazy(() =>
+  import("../components/home/YouTubeShowcaseSection")
 );
 
 // Progressive section loading
@@ -65,10 +68,10 @@ const LazySection = ({
 
   return (
     <div
-  ref={sectionRef}
-  style={!shouldLoad ? { minHeight } : undefined}
-  className="w-full"
->
+      ref={sectionRef}
+      style={!shouldLoad ? { minHeight } : undefined}
+      className="w-full"
+    >
       {shouldLoad ? (
         <Suspense
           fallback={
@@ -95,51 +98,38 @@ const LazySection = ({
 const Home = () => {
   return (
     <main className="min-h-screen bg-white">
-
       {/* 01. Hero - loads immediately */}
       <Hero />
 
       {/* 02. Achievements */}
-      <LazySection
-        minHeight="400px"
-        background="bg-white"
-      >
+      <LazySection minHeight="400px" background="bg-white">
         <AchievementsSection />
       </LazySection>
 
       {/* 03. About OCTA8 SPACES */}
-      <LazySection
-        minHeight="550px"
-        background="bg-[#F7F6F3]"
-      >
+      <LazySection minHeight="550px" background="bg-[#F7F6F3]">
         <AboutSection />
       </LazySection>
-      {/* 04. Featured Projects */}
-      <LazySection
-        minHeight="750px"
-        background="bg-[#1B1719]"
-      >
+      
+      {/* 04. YouTube videos from the Our Presence manager */}
+      <LazySection minHeight="850px" background="bg-[#1B1719]">
+        <YouTubeShowcaseSection />
+      </LazySection>
+      
+      {/* 05. Featured Projects */}
+      <LazySection minHeight="750px" background="bg-[#1B1719]">
         <FeaturedProjectsSection />
       </LazySection>
-      {/* 05. Solar Solutions */}
-      <LazySection
-        minHeight="600px"
-        background="bg-[#F7F6F3]"
-      >
+
+      {/* 06. Solar Solutions */}
+      <LazySection minHeight="600px" background="bg-[#F7F6F3]">
         <SolarSolutionsSection />
       </LazySection>
-      
 
-      {/* 06. Why Choose OCTA8 SPACES */}
-      <LazySection
-        minHeight="750px"
-        background="bg-[#1B1719]"
-      >
+      {/* 07. Why Choose OCTA8 SPACES */}
+      <LazySection minHeight="750px" background="bg-[#1B1719]">
         <WhyChooseUsSection />
       </LazySection>
-
-      
-
     </main>
   );
 };

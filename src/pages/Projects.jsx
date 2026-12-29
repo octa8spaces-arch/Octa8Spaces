@@ -1,13 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  MapPin,
-  X,
-  Sparkles,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, MapPin, X } from "lucide-react";
 import { doc, getDoc } from "firebase/firestore";
 
 import { db } from "../firebase/firebase";
@@ -62,8 +56,16 @@ const getImageCandidates = (image, width = 1600) => {
 const widthForProjectFrame = (className) =>
   className?.includes("max-w") ? 1800 : 1200;
 
-const ProjectSlideImage = ({ image, project, width = 1200, loading = "lazy" }) => {
-  const candidates = useMemo(() => getImageCandidates(image, width), [image, width]);
+const ProjectSlideImage = ({
+  image,
+  project,
+  width = 1200,
+  loading = "lazy",
+}) => {
+  const candidates = useMemo(
+    () => getImageCandidates(image, width),
+    [image, width]
+  );
   const [candidateIndex, setCandidateIndex] = useState(0);
 
   useEffect(() => {
@@ -112,7 +114,9 @@ const ProjectSlideshow = ({
   const changeSlide = (nextDirection) => {
     if (images.length < 2) return;
     setDirection(nextDirection);
-    setActiveIndex((current) => (current + nextDirection + images.length) % images.length);
+    setActiveIndex(
+      (current) => (current + nextDirection + images.length) % images.length
+    );
   };
 
   const activeImage = images[activeIndex];
@@ -169,7 +173,8 @@ const ProjectSlideshow = ({
       {images.length > 1 && (
         <>
           <span className="pointer-events-none absolute right-4 top-4 z-10 rounded-full bg-brand-charcoal/65 px-3 py-1.5 text-[10px] font-semibold tabular-nums text-white backdrop-blur-sm">
-            {String(activeIndex + 1).padStart(2, "0")} / {String(images.length).padStart(2, "0")}
+            {String(activeIndex + 1).padStart(2, "0")} /{" "}
+            {String(images.length).padStart(2, "0")}
           </span>
           <button
             type="button"
@@ -258,10 +263,14 @@ const ProjectCard = ({ project, index, onSelect }) => (
 
 const Projects = () => {
   const [projects, setProjects] = useState([]);
+  const [heroSlides, setHeroSlides] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [activeCategory, setActiveCategory] = useState("All work");
   const [selectedProject, setSelectedProject] = useState(null);
+  const [heroIndex, setHeroIndex] = useState(0);
+  const [heroPaused, setHeroPaused] = useState(false);
+  const [heroCandidateIndex, setHeroCandidateIndex] = useState(0);
 
   useEffect(() => {
     document.title = "Our Projects | OCTA8 SPACES";
@@ -274,6 +283,7 @@ const Projects = () => {
 
         if (!snapshot.exists()) {
           setProjects([]);
+          setHeroSlides([]);
           return;
         }
 
@@ -292,7 +302,14 @@ const Projects = () => {
               .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0))
           : [];
 
+        const savedHeroSlides = Array.isArray(data.heroSlides)
+          ? data.heroSlides.filter(
+              (slide) => slide && (slide.url || slide.originalUrl)
+            )
+          : [];
+
         setProjects(portfolioProjects);
+        setHeroSlides(savedHeroSlides);
       } catch (error) {
         console.error("Projects page loading error:", error);
         if (mounted) setLoadError(true);
@@ -327,7 +344,9 @@ const Projects = () => {
 
   const categories = useMemo(() => {
     const values = [
-      ...new Set(projects.map((project) => project.category?.trim()).filter(Boolean)),
+      ...new Set(
+        projects.map((project) => project.category?.trim()).filter(Boolean)
+      ),
     ];
     return ["All work", ...values];
   }, [projects]);
@@ -347,126 +366,282 @@ const Projects = () => {
     projects.map((project) => project.location?.trim()).filter(Boolean)
   ).size;
 
+  // Prefer dedicated landscape heroSlides from admin; fall back to project photos.
+  const activeSlides = useMemo(() => {
+    if (heroSlides.length > 0) {
+      return heroSlides.map((slide, idx) => ({
+        id: slide.id || `hero-slide-${idx}`,
+        image: {
+          url: slide.url || slide.originalUrl || "",
+          source:
+            slide.source ||
+            (extractDriveFileId(slide.originalUrl || slide.url)
+              ? "googleDrive"
+              : "cloudinary"),
+          originalUrl: slide.originalUrl || "",
+        },
+        caption: slide.caption || "",
+      }));
+    }
+
+    return projects.slice(0, 5).map((project, idx) => ({
+      id: project.id || `project-hero-${idx}`,
+      image: getProjectImages(project)[0],
+      caption: project.title || "",
+    }));
+  }, [heroSlides, projects]);
+
+  useEffect(() => {
+    if (heroIndex >= activeSlides.length) setHeroIndex(0);
+  }, [activeSlides.length, heroIndex]);
+
+  useEffect(() => {
+    setHeroCandidateIndex(0);
+  }, [heroIndex, activeSlides]);
+
+  useEffect(() => {
+    if (activeSlides.length < 2 || heroPaused) return undefined;
+
+    const timer = setInterval(() => {
+      setHeroIndex((current) => (current + 1) % activeSlides.length);
+    }, 5500);
+
+    return () => clearInterval(timer);
+  }, [activeSlides.length, heroPaused]);
+
+  const currentHeroSlide = activeSlides[heroIndex] || null;
+  const heroBackgroundCandidates = useMemo(
+    () =>
+      currentHeroSlide?.image
+        ? getImageCandidates(currentHeroSlide.image, 1920)
+        : [],
+    [currentHeroSlide]
+  );
+  const heroBackgroundSrc = heroBackgroundCandidates[heroCandidateIndex] || "";
+
   return (
     <main className="min-h-screen bg-[#F7F6F3] text-brand-charcoal">
-      {/* Advertising-style hero */}
-      <section className="relative overflow-hidden bg-brand-charcoal text-white">
-        <div className="pointer-events-none absolute -right-32 -top-32 h-[460px] w-[460px] rounded-full bg-brand-gold/15 blur-[120px]" />
+      {/* Architectural Moving Solar Hero — Full Screen */}
+<section
+  className="relative flex min-h-screen w-full flex-col justify-between overflow-hidden bg-[#161413] text-white"
+  onMouseEnter={() => setHeroPaused(true)}
+  onMouseLeave={() => setHeroPaused(false)}
+>
+  {/* Auto-moving Ken Burns background layer */}
+  <div className="absolute inset-0 z-0 overflow-hidden">
+    <AnimatePresence mode="wait">
+      {heroBackgroundSrc ? (
+        <motion.div
+          key={currentHeroSlide?.id || heroIndex}
+          initial={{ opacity: 0, scale: 1.07 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 1.02 }}
+          transition={{
+            opacity: { duration: 0.9, ease: "easeInOut" },
+            scale: { duration: 6.5, ease: "easeOut" },
+          }}
+          className="absolute inset-0"
+        >
+          <img
+            src={heroBackgroundSrc}
+            alt={
+              currentHeroSlide?.caption ||
+              "OCTA8 SPACES solar installation"
+            }
+            referrerPolicy="no-referrer"
+            className="h-full w-full object-cover"
+            onError={() =>
+              setHeroCandidateIndex((current) => current + 1)
+            }
+          />
+        </motion.div>
+      ) : (
+        <motion.div
+          key="fallback-bg"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,rgba(217,163,77,0.28),transparent_50%),linear-gradient(135deg,#1B1719_0%,#2B2420_100%)]"
+        />
+      )}
+    </AnimatePresence>
 
-        <div className="relative mx-auto grid max-w-[1440px] items-center gap-12 px-5 pb-16 pt-20 sm:px-8 sm:pb-20 sm:pt-24 lg:grid-cols-2 lg:gap-16 lg:px-10 lg:pb-24 lg:pt-28">
-          <motion.div
-            initial={{ opacity: 0, y: 26 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7 }}
+    {/* Subtle architectural vignette */}
+    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#141210]/90 via-[#141210]/30 to-[#141210]/35" />
+    <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#141210]/75 via-transparent to-transparent" />
+  </div>
+
+  {/* Top bar: Brand stamp + quick sector pills */}
+  <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-4 px-5 pt-24 sm:px-8 sm:pt-28 lg:px-10">
+    <div className="inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-black/25 px-4 py-2 backdrop-blur-md">
+      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-gold" />
+      <span className="text-[10px] font-bold uppercase tracking-[0.24em] text-white/95">
+        OCTA8 SPACES · Portfolio
+      </span>
+    </div>
+
+    <div className="hidden flex-wrap items-center gap-2 md:flex">
+      {categories.slice(0, 5).map((cat) => (
+        <a
+          key={cat}
+          href="#our-work"
+          onClick={() => setActiveCategory(cat)}
+          className={`rounded-full px-4 py-2 text-[10px] font-bold uppercase tracking-[0.16em] backdrop-blur-md transition ${
+            activeCategory === cat
+              ? "bg-brand-gold text-brand-charcoal"
+              : "border border-white/25 bg-black/20 text-white/85 hover:border-brand-gold hover:text-brand-gold"
+          }`}
+        >
+          {cat}
+        </a>
+      ))}
+    </div>
+  </div>
+
+  {/* Bottom editorial layout */}
+  <div className="relative z-10 mx-auto w-full max-w-[1440px] px-5 pb-10 pt-20 sm:px-8 sm:pb-12 lg:px-10 lg:pb-14">
+    <div className="grid items-end gap-8 lg:grid-cols-[1.2fr_0.8fr]">
+      {/* Left: Headline & CTAs */}
+      <motion.div
+        initial={{ opacity: 0, y: 24 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.7 }}
+      >
+        <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.26em] text-brand-gold">
+          {currentHeroSlide?.caption
+            ? currentHeroSlide.caption
+            : "Clean Energy · Real Rooftops"}
+        </p>
+
+        <h1 className="font-heading text-[2.8rem] leading-[0.98] tracking-[-0.03em] sm:text-6xl lg:text-[4.8rem]">
+          <span className="block font-light text-white/90">
+            Engineering the sun
+          </span>
+          <span className="mt-1 block font-bold uppercase text-white">
+            For real <span className="text-brand-gold">spaces.</span>
+          </span>
+        </h1>
+
+        <p className="mt-5 max-w-lg text-sm leading-7 text-white/80 sm:text-base">
+          Explore commissioned residential, commercial, industrial, and PM
+          Surya Ghar solar installations built for decades of clean output.
+        </p>
+
+        <div className="mt-7 flex flex-wrap items-center gap-3">
+          <a
+            href="#our-work"
+            className="inline-flex items-center gap-2.5 rounded-full bg-brand-gold px-7 py-3.5 text-xs font-bold uppercase tracking-[0.16em] text-brand-charcoal shadow-lg transition hover:-translate-y-0.5 hover:bg-[#E0AF5B]"
           >
-            <div className="mb-6 flex items-center gap-3">
-              <span className="h-px w-10 bg-brand-gold" />
-              <p className="text-[10px] font-bold uppercase tracking-[0.26em] text-brand-gold sm:text-xs">
-                A portfolio by OCTA8 SPACES
+            Explore projects <ArrowRight size={15} />
+          </a>
+          <Link
+            to="/contact"
+            className="inline-flex items-center gap-2 rounded-full border border-white/35 bg-white/10 px-6 py-3.5 text-xs font-bold uppercase tracking-[0.16em] text-white backdrop-blur-md transition hover:border-brand-gold hover:bg-white/15"
+          >
+            Get a free quote <ArrowUpRight size={15} />
+          </Link>
+        </div>
+      </motion.div>
+
+      {/* Right: Bento Proof Card + Progress Dots */}
+      <div className="ml-auto flex w-full max-w-md flex-col gap-3">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.75, delay: 0.14 }}
+          className="rounded-2xl border border-white/20 bg-black/35 p-5 backdrop-blur-xl sm:p-6"
+        >
+          <div className="grid grid-cols-3 divide-x divide-white/15 pb-5">
+            <div className="pr-3">
+              <p className="font-heading text-2xl font-bold text-white sm:text-3xl">
+                {String(projects.length).padStart(2, "0")}
+              </p>
+              <p className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-white/60">
+                Projects
               </p>
             </div>
-
-            <h1 className="max-w-2xl font-heading text-[2.8rem] font-semibold leading-[1.06] tracking-[-0.04em] sm:text-6xl lg:text-[4.4rem]">
-              Thoughtful spaces.
-              <span className="mt-2 block text-brand-gold">Remarkable results.</span>
-            </h1>
-
-            <p className="mt-7 max-w-xl text-sm leading-7 text-white/65 sm:text-base sm:leading-8">
-              From clean energy to considered interiors, explore the projects
-              where ideas become places, and plans become progress.
-            </p>
-
-            <div className="mt-9 flex flex-wrap items-center gap-4">
-              <a
-                href="#our-work"
-                className="inline-flex items-center gap-3 rounded-full bg-brand-gold px-6 py-3.5 text-sm font-semibold text-brand-charcoal transition duration-300 hover:-translate-y-0.5 hover:bg-[#D9A34D]"
-              >
-                Explore our work <ArrowRight size={17} />
-              </a>
-              <Link
-                to="/contact"
-                className="inline-flex items-center gap-2 rounded-full border border-white/25 px-5 py-3.5 text-sm font-semibold text-white transition hover:border-brand-gold hover:text-brand-gold"
-              >
-                Start a project <ArrowUpRight size={16} />
-              </Link>
+            <div className="px-3">
+              <p className="font-heading text-2xl font-bold text-brand-gold sm:text-3xl">
+                {String(Math.max(categories.length - 1, 0)).padStart(2, "0")}
+              </p>
+              <p className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-white/60">
+                Sectors
+              </p>
             </div>
-
-            <div className="mt-12 flex flex-wrap gap-8 border-t border-white/15 pt-6">
-              <div>
-                <p className="font-heading text-3xl font-semibold">
-                  {String(projects.length).padStart(2, "0")}
-                </p>
-                <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-white/45">
-                  Projects showcased
-                </p>
-              </div>
-              <div>
-                <p className="font-heading text-3xl font-semibold">
-                  {String(Math.max(categories.length - 1, 0)).padStart(2, "0")}
-                </p>
-                <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-white/45">
-                  Project types
-                </p>
-              </div>
-              <div>
-                <p className="font-heading text-3xl font-semibold">
-                  {String(totalLocations).padStart(2, "0")}
-                </p>
-                <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-white/45">
-                  Locations
-                </p>
-              </div>
+            <div className="pl-3">
+              <p className="font-heading text-2xl font-bold text-white sm:text-3xl">
+                {String(totalLocations).padStart(2, "0")}
+              </p>
+              <p className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-white/60">
+                Locations
+              </p>
             </div>
-          </motion.div>
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0, scale: 0.97, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.12 }}
-            className="relative"
-          >
-            <div className="absolute -right-3 -top-3 h-24 w-24 border-r border-t border-brand-gold/60 sm:-right-5 sm:-top-5 sm:h-32 sm:w-32" />
-            <div className="absolute -bottom-3 -left-3 h-24 w-24 border-b border-l border-brand-gold/50 sm:-bottom-5 sm:-left-5 sm:h-32 sm:w-32" />
-
-            <div className="relative aspect-[1.12] overflow-hidden rounded-[5px] bg-[#332D30] shadow-2xl">
-              {featuredProject ? (
-                <>
-                  <ProjectSlideshow
-                    project={featuredProject}
-                    onOpen={() => setSelectedProject(featuredProject)}
-                    className="absolute inset-0 h-full w-full"
-                    loading="eager"
-                    showCategory={false}
-                  />
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-brand-charcoal/85 via-brand-charcoal/10 to-transparent" />
-                  <div className="pointer-events-none absolute bottom-0 left-0 right-0 p-6 sm:p-9">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-gold">
-                      Featured work
-                    </p>
-                    <h2 className="mt-3 max-w-lg font-heading text-2xl font-semibold leading-tight sm:text-3xl">
-                      {featuredProject.title}
-                    </h2>
-                    {featuredProject.location && (
-                      <p className="mt-2 inline-flex items-center gap-2 text-sm text-white/70">
-                        <MapPin size={14} className="text-brand-gold" />
-                        {featuredProject.location}
-                      </p>
-                    )}
-                  </div>
-                </>
-              ) : (
-                <div className="flex h-full flex-col items-center justify-center px-8 text-center">
-                  <Sparkles size={34} className="text-brand-gold" />
-                  <p className="mt-4 font-heading text-2xl font-semibold">Made with purpose.</p>
-                  <p className="mt-2 max-w-xs text-sm leading-6 text-white/55">
-                    Our project stories will appear here as they are added.
+          {featuredProject && (
+            <button
+              type="button"
+              onClick={() => setSelectedProject(featuredProject)}
+              className="group flex w-full items-center justify-between gap-4 border-t border-white/15 pt-4 text-left"
+            >
+              <div className="min-w-0">
+                <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-brand-gold">
+                  Featured installation
+                </p>
+                <p className="mt-1 truncate font-heading text-base font-semibold text-white">
+                  {featuredProject.title}
+                </p>
+                {featuredProject.location && (
+                  <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-white/65">
+                    <MapPin size={11} className="text-brand-gold" />
+                    {featuredProject.location}
                   </p>
-                </div>
-              )}
-            </div>
-          </motion.div>
-        </div>
-      </section>
+                )}
+              </div>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition group-hover:border-brand-gold group-hover:bg-brand-gold group-hover:text-brand-charcoal">
+                <ArrowUpRight size={17} />
+              </span>
+            </button>
+          )}
+        </motion.div>
+
+        {activeSlides.length > 1 && (
+          <div className="flex items-center justify-end gap-2 px-1">
+            {activeSlides.map((slide, idx) => {
+              const isActive = idx === heroIndex;
+              return (
+                <button
+                  key={slide.id}
+                  type="button"
+                  onClick={() => setHeroIndex(idx)}
+                  aria-label={`Show hero slide ${idx + 1}`}
+                  className={`relative h-1.5 overflow-hidden rounded-full transition-all duration-300 ${
+                    isActive
+                      ? "w-10 bg-white/30"
+                      : "w-2 bg-white/40 hover:bg-white/70"
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      key={`bar-${heroIndex}-${heroPaused}`}
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: heroPaused ? 0.5 : 1 }}
+                      transition={{
+                        duration: heroPaused ? 0.2 : 5.5,
+                        ease: "linear",
+                      }}
+                      style={{ transformOrigin: "left" }}
+                      className="absolute inset-0 bg-brand-gold"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  </div>
+</section>
 
       {/* Project collection */}
       <section id="our-work" className="scroll-mt-20 py-16 sm:py-20 lg:py-24">
@@ -491,7 +666,9 @@ const Projects = () => {
               </p>
             </div>
             <p className="text-xs text-neutral-muted">
-              {loading ? "Loading our work..." : `${filteredProjects.length} projects`}
+              {loading
+                ? "Loading our work..."
+                : `${filteredProjects.length} projects`}
             </p>
           </motion.div>
 
@@ -543,7 +720,10 @@ const Projects = () => {
               </Link>
             </div>
           ) : filteredProjects.length ? (
-            <motion.div layout className="grid gap-x-7 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+            <motion.div
+              layout
+              className="grid gap-x-7 gap-y-12 sm:grid-cols-2 lg:grid-cols-3"
+            >
               <AnimatePresence mode="popLayout">
                 {filteredProjects.map((project, index) => (
                   <ProjectCard
@@ -656,7 +836,8 @@ const Projects = () => {
                   </p>
                 )}
                 <div className="mt-8 flex flex-wrap gap-3">
-                  {selectedProject.link && selectedProject.link !== "/projects" ? (
+                  {selectedProject.link &&
+                  selectedProject.link !== "/projects" ? (
                     selectedProject.link.startsWith("http") ? (
                       <a
                         href={selectedProject.link}
