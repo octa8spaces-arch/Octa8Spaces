@@ -2,42 +2,275 @@ import React, { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import {
-  ArrowDownRight,
+  ArrowRight,
   ArrowUpRight,
-  Building2,
-  Layers3,
   MapPin,
-  Search,
-  Sparkles,
   X,
+  Sparkles,
 } from "lucide-react";
 import { doc, getDoc } from "firebase/firestore";
 
 import { db } from "../firebase/firebase";
 import { getOptimizedImageUrl } from "../config/cloudinary";
+import {
+  extractDriveFileId,
+  getDriveImageCandidates,
+} from "../utils/driveMedia";
 
 const PROJECTS_REF = doc(db, "featuredProjectsSection", "content");
 
-const formatCount = (value) => String(value).padStart(2, "0");
+const getProjectImages = (project) => {
+  if (Array.isArray(project?.images)) {
+    return project.images
+      .filter((image) => image && (image.url || image.originalUrl))
+      .map((image, index) => ({
+        id: image.id || `project-image-${index}`,
+        url: image.url || image.originalUrl || "",
+        source:
+          image.source ||
+          (extractDriveFileId(image.originalUrl || image.url)
+            ? "googleDrive"
+            : "cloudinary"),
+        originalUrl: image.originalUrl || "",
+      }));
+  }
+
+  // Backwards compatibility for projects created before multi-image galleries.
+  if (!project?.image) return [];
+  const isDrive =
+    project.imageSource === "googleDrive" ||
+    Boolean(extractDriveFileId(project.imageOriginalUrl)) ||
+    Boolean(extractDriveFileId(project.image));
+  return [
+    {
+      id: "legacy-cover",
+      url: project.image,
+      source: isDrive ? "googleDrive" : "cloudinary",
+      originalUrl: isDrive ? project.imageOriginalUrl || project.image : "",
+    },
+  ];
+};
+
+const getImageCandidates = (image, width = 1600) => {
+  if (!image) return [];
+  if (image.source === "googleDrive" || extractDriveFileId(image.originalUrl)) {
+    return getDriveImageCandidates(image.originalUrl || image.url, width);
+  }
+  return image.url ? [getOptimizedImageUrl(image.url, width)] : [];
+};
+
+const widthForProjectFrame = (className) =>
+  className?.includes("max-w") ? 1800 : 1200;
+
+const ProjectSlideImage = ({ image, project, width = 1200, loading = "lazy" }) => {
+  const candidates = useMemo(() => getImageCandidates(image, width), [image, width]);
+  const [candidateIndex, setCandidateIndex] = useState(0);
+
+  useEffect(() => {
+    setCandidateIndex(0);
+  }, [image?.id, image?.url, image?.originalUrl]);
+
+  const source = candidates[candidateIndex];
+
+  if (!source) {
+    return (
+      <div className="flex h-full w-full items-center justify-center text-xs text-neutral-muted">
+        Project photo unavailable
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={source}
+      alt={project?.alt || project?.title || "OCTA8 SPACES project photo"}
+      loading={loading}
+      decoding="async"
+      referrerPolicy="no-referrer"
+      className="h-full w-full object-contain"
+      onError={() => setCandidateIndex((current) => current + 1)}
+    />
+  );
+};
+
+const ProjectSlideshow = ({
+  project,
+  onOpen,
+  className = "",
+  loading = "lazy",
+  showCategory = true,
+}) => {
+  const images = useMemo(() => getProjectImages(project), [project]);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [direction, setDirection] = useState(1);
+  const [touchStart, setTouchStart] = useState(null);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [project?.id, project?.images, project?.image]);
+
+  const changeSlide = (nextDirection) => {
+    if (images.length < 2) return;
+    setDirection(nextDirection);
+    setActiveIndex((current) => (current + nextDirection + images.length) % images.length);
+  };
+
+  const activeImage = images[activeIndex];
+
+  return (
+    <div
+      className={`group/slideshow relative overflow-hidden bg-[#EAE5DE] ${className}`}
+      onTouchStart={(event) => setTouchStart(event.touches[0].clientX)}
+      onTouchEnd={(event) => {
+        if (touchStart === null) return;
+        const delta = event.changedTouches[0].clientX - touchStart;
+        if (Math.abs(delta) > 45) changeSlide(delta < 0 ? 1 : -1);
+        setTouchStart(null);
+      }}
+    >
+      <button
+        type="button"
+        onClick={onOpen}
+        disabled={!onOpen}
+        className={`absolute inset-0 z-0 block h-full w-full ${onOpen ? "cursor-zoom-in" : "cursor-default"}`}
+        aria-label={`Open ${project?.title || "project"} gallery`}
+      >
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={activeImage?.id || activeIndex}
+            initial={{ opacity: 0, x: direction * 14 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: direction * -14 }}
+            transition={{ duration: 0.25, ease: "easeOut" }}
+            className="absolute inset-0"
+          >
+            {activeImage ? (
+              <ProjectSlideImage
+                image={activeImage}
+                project={project}
+                width={widthForProjectFrame(className)}
+                loading={loading}
+              />
+            ) : (
+              <div className="flex h-full items-center justify-center text-xs text-neutral-muted">
+                No project photo
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </button>
+
+      {showCategory && project?.category && (
+        <span className="pointer-events-none absolute left-4 top-4 z-10 rounded-full border border-white/50 bg-brand-charcoal/55 px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.16em] text-white backdrop-blur-sm">
+          {project.category}
+        </span>
+      )}
+
+      {images.length > 1 && (
+        <>
+          <span className="pointer-events-none absolute right-4 top-4 z-10 rounded-full bg-brand-charcoal/65 px-3 py-1.5 text-[10px] font-semibold tabular-nums text-white backdrop-blur-sm">
+            {String(activeIndex + 1).padStart(2, "0")} / {String(images.length).padStart(2, "0")}
+          </span>
+          <button
+            type="button"
+            onClick={() => changeSlide(-1)}
+            aria-label="Previous project photo"
+            className="absolute left-3 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/60 bg-brand-charcoal/65 text-white opacity-100 shadow-lg backdrop-blur-sm transition hover:bg-brand-gold hover:text-brand-charcoal sm:opacity-0 sm:group-hover/slideshow:opacity-100"
+          >
+            <ArrowRight className="rotate-180" size={16} />
+          </button>
+          <button
+            type="button"
+            onClick={() => changeSlide(1)}
+            aria-label="Next project photo"
+            className="absolute right-3 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/60 bg-brand-charcoal/65 text-white opacity-100 shadow-lg backdrop-blur-sm transition hover:bg-brand-gold hover:text-brand-charcoal sm:opacity-0 sm:group-hover/slideshow:opacity-100"
+          >
+            <ArrowRight size={16} />
+          </button>
+          <div className="absolute inset-x-0 bottom-3 z-20 flex justify-center gap-1.5">
+            {images.map((image, index) => (
+              <button
+                key={image.id}
+                type="button"
+                onClick={() => {
+                  setDirection(index > activeIndex ? 1 : -1);
+                  setActiveIndex(index);
+                }}
+                aria-label={`Show project photo ${index + 1}`}
+                aria-current={index === activeIndex ? "true" : undefined}
+                className={`h-1.5 rounded-full transition-all duration-300 ${index === activeIndex ? "w-6 bg-brand-gold" : "w-1.5 bg-white/75 hover:bg-white"}`}
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
+const ProjectCard = ({ project, index, onSelect }) => (
+  <motion.article
+    layout
+    initial={{ opacity: 0, y: 24 }}
+    whileInView={{ opacity: 1, y: 0 }}
+    viewport={{ once: true, amount: 0.12 }}
+    transition={{ duration: 0.55, delay: Math.min(index * 0.06, 0.24) }}
+    className="group"
+  >
+    <ProjectSlideshow
+      project={project}
+      onOpen={() => onSelect(project)}
+      className="aspect-[4/5] w-full rounded-[4px]"
+    />
+
+    <button
+      type="button"
+      onClick={() => onSelect(project)}
+      className="flex w-full items-start justify-between gap-4 pt-4 text-left"
+    >
+      <div className="min-w-0">
+        <h3 className="font-heading text-xl font-semibold leading-snug text-brand-charcoal transition-colors group-hover:text-[#9B681F] sm:text-2xl">
+          {project.title}
+        </h3>
+        {project.location && (
+          <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-neutral-muted">
+            <MapPin size={13} className="text-brand-gold" />
+            {project.location}
+          </p>
+        )}
+        {project.description && (
+          <p className="mt-3 max-w-xl text-sm leading-6 text-neutral-muted">
+            {project.description}
+          </p>
+        )}
+        {getProjectImages(project).length > 1 && (
+          <p className="mt-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#A8742A]">
+            {getProjectImages(project).length} project photos · Slide to explore
+          </p>
+        )}
+      </div>
+      <span className="mt-1 shrink-0 font-heading text-sm text-neutral-muted/60">
+        {String(index + 1).padStart(2, "0")}
+      </span>
+    </button>
+  </motion.article>
+);
 
 const Projects = () => {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
-  const [activeCategory, setActiveCategory] = useState("All projects");
-  const [searchQuery, setSearchQuery] = useState("");
+  const [activeCategory, setActiveCategory] = useState("All work");
   const [selectedProject, setSelectedProject] = useState(null);
 
   useEffect(() => {
     document.title = "Our Projects | OCTA8 SPACES";
-
-    let isMounted = true;
+    let mounted = true;
 
     const fetchProjects = async () => {
       try {
         const snapshot = await getDoc(PROJECTS_REF);
-
-        if (!isMounted) return;
+        if (!mounted) return;
 
         if (!snapshot.exists()) {
           setProjects([]);
@@ -51,257 +284,183 @@ const Projects = () => {
                 (project) =>
                   project.showInPortfolio !== false &&
                   Boolean(project.title?.trim()) &&
-                  Boolean(project.image)
+                  Boolean(
+                    (Array.isArray(project.images) && project.images.length) ||
+                      project.image
+                  )
               )
-              .sort(
-                (a, b) => (a.sortOrder || 0) - (b.sortOrder || 0)
-              )
+              .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0))
           : [];
 
         setProjects(portfolioProjects);
       } catch (error) {
         console.error("Projects page loading error:", error);
-        if (isMounted) setLoadError(true);
+        if (mounted) setLoadError(true);
       } finally {
-        if (isMounted) setLoading(false);
+        if (mounted) setLoading(false);
       }
     };
 
     fetchProjects();
-
     return () => {
-      isMounted = false;
+      mounted = false;
     };
   }, []);
 
   useEffect(() => {
     if (!selectedProject) return undefined;
 
-    const handleKeyDown = (event) => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const onKeyDown = (event) => {
       if (event.key === "Escape") setSelectedProject(null);
     };
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [selectedProject]);
 
   const categories = useMemo(() => {
-    const uniqueCategories = Array.from(
-      new Set(
-        projects
-          .map((project) => project.category?.trim())
-          .filter(Boolean)
-      )
-    );
-
-    return ["All projects", ...uniqueCategories];
+    const values = [
+      ...new Set(projects.map((project) => project.category?.trim()).filter(Boolean)),
+    ];
+    return ["All work", ...values];
   }, [projects]);
 
-  const filteredProjects = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-
-    return projects.filter((project) => {
-      const matchesCategory =
-        activeCategory === "All projects" ||
-        project.category?.trim() === activeCategory;
-
-      const searchableText = [
-        project.title,
-        project.category,
-        project.location,
-        project.description,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-
-      return matchesCategory && (!query || searchableText.includes(query));
-    });
-  }, [projects, activeCategory, searchQuery]);
-
-  const uniqueLocations = useMemo(
-    () => new Set(projects.map((project) => project.location?.trim()).filter(Boolean)).size,
-    [projects]
+  const filteredProjects = useMemo(
+    () =>
+      projects.filter(
+        (project) =>
+          activeCategory === "All work" ||
+          project.category?.trim() === activeCategory
+      ),
+    [projects, activeCategory]
   );
 
-  const featuredProject = projects[0];
-  const secondaryProject = projects[1];
-
-  const clearFilters = () => {
-    setActiveCategory("All projects");
-    setSearchQuery("");
-  };
+  const featuredProject = projects[0] || null;
+  const totalLocations = new Set(
+    projects.map((project) => project.location?.trim()).filter(Boolean)
+  ).size;
 
   return (
-    <main className="min-h-screen bg-[#F1F5F3]">
-      {/* --------------------------------------------------
-          EDITORIAL HERO
-      -------------------------------------------------- */}
-      <section className="relative isolate overflow-hidden bg-gradient-to-br from-brand-charcoal via-[#272226] to-[#171416] text-neutral-white">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.11]"
-          style={{
-            backgroundImage:
-              "linear-gradient(rgba(255,255,255,.16) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.16) 1px, transparent 1px)",
-            backgroundSize: "72px 72px",
-            maskImage: "linear-gradient(to right, black, transparent 88%)",
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-40 -top-48 h-[520px] w-[520px] rounded-full bg-brand-gold/15 blur-[130px]"
-        />
+    <main className="min-h-screen bg-[#F7F6F3] text-brand-charcoal">
+      {/* Advertising-style hero */}
+      <section className="relative overflow-hidden bg-brand-charcoal text-white">
+        <div className="pointer-events-none absolute -right-32 -top-32 h-[460px] w-[460px] rounded-full bg-brand-gold/15 blur-[120px]" />
 
-        <div className="relative mx-auto grid max-w-[1440px] items-center gap-12 px-5 pb-16 pt-20 sm:px-8 sm:pb-20 sm:pt-24 lg:grid-cols-12 lg:gap-10 lg:px-10 lg:pb-24 lg:pt-28">
+        <div className="relative mx-auto grid max-w-[1440px] items-center gap-12 px-5 pb-16 pt-20 sm:px-8 sm:pb-20 sm:pt-24 lg:grid-cols-2 lg:gap-16 lg:px-10 lg:pb-24 lg:pt-28">
           <motion.div
-            initial={{ opacity: 0, y: 22 }}
+            initial={{ opacity: 0, y: 26 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, ease: "easeOut" }}
-            className="lg:col-span-6"
+            transition={{ duration: 0.7 }}
           >
-            <div className="mb-6 inline-flex items-center gap-3">
-              <span className="h-px w-9 bg-brand-gold" />
-              <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-brand-gold sm:text-xs">
-                The OCTA8 project archive
-              </span>
+            <div className="mb-6 flex items-center gap-3">
+              <span className="h-px w-10 bg-brand-gold" />
+              <p className="text-[10px] font-bold uppercase tracking-[0.26em] text-brand-gold sm:text-xs">
+                A portfolio by OCTA8 SPACES
+              </p>
             </div>
 
-            <h1 className="max-w-3xl font-heading text-[2.65rem] font-semibold leading-[1.08] tracking-[-0.045em] text-neutral-white sm:text-5xl lg:text-[4.25rem]">
-              Spaces shaped by
-              <span className="block text-brand-gold">purpose and possibility.</span>
+            <h1 className="max-w-2xl font-heading text-[2.8rem] font-semibold leading-[1.06] tracking-[-0.04em] sm:text-6xl lg:text-[4.4rem]">
+              Thoughtful spaces.
+              <span className="mt-2 block text-brand-gold">Remarkable results.</span>
             </h1>
 
-            <p className="mt-6 max-w-xl text-sm leading-7 text-neutral-white/65 sm:text-base sm:leading-8">
-              Explore selected work across solar energy and interior solutions.
-              Each project reflects a practical brief, a considered approach and
-              a space designed around the people who use it.
+            <p className="mt-7 max-w-xl text-sm leading-7 text-white/65 sm:text-base sm:leading-8">
+              From clean energy to considered interiors, explore the projects
+              where ideas become places, and plans become progress.
             </p>
 
             <div className="mt-9 flex flex-wrap items-center gap-4">
               <a
-                href="#project-gallery"
-                className="group inline-flex items-center gap-3 rounded-full bg-brand-gold px-6 py-3.5 text-sm font-semibold text-brand-charcoal transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#D9A34D]"
+                href="#our-work"
+                className="inline-flex items-center gap-3 rounded-full bg-brand-gold px-6 py-3.5 text-sm font-semibold text-brand-charcoal transition duration-300 hover:-translate-y-0.5 hover:bg-[#D9A34D]"
               >
-                Explore the work
-                <ArrowDownRight size={17} className="transition-transform group-hover:translate-x-0.5 group-hover:translate-y-0.5" />
+                Explore our work <ArrowRight size={17} />
               </a>
               <Link
                 to="/contact"
-                className="inline-flex items-center gap-2 rounded-full border border-neutral-white/20 px-5 py-3.5 text-sm font-semibold text-neutral-white/85 transition-colors hover:border-brand-gold hover:text-brand-gold"
+                className="inline-flex items-center gap-2 rounded-full border border-white/25 px-5 py-3.5 text-sm font-semibold text-white transition hover:border-brand-gold hover:text-brand-gold"
               >
-                Start a project
-                <ArrowUpRight size={16} />
+                Start a project <ArrowUpRight size={16} />
               </Link>
             </div>
 
-            <div className="mt-12 grid max-w-lg grid-cols-3 border-t border-neutral-white/15 pt-6">
-              <div className="pr-3">
-                <p className="font-heading text-2xl font-semibold text-neutral-white sm:text-3xl">
-                  {formatCount(projects.length)}
+            <div className="mt-12 flex flex-wrap gap-8 border-t border-white/15 pt-6">
+              <div>
+                <p className="font-heading text-3xl font-semibold">
+                  {String(projects.length).padStart(2, "0")}
                 </p>
-                <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-neutral-white/45 sm:text-[10px]">
-                  Projects
-                </p>
-              </div>
-              <div className="border-l border-neutral-white/15 px-4 sm:px-6">
-                <p className="font-heading text-2xl font-semibold text-neutral-white sm:text-3xl">
-                  {formatCount(Math.max(categories.length - 1, 0))}
-                </p>
-                <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-neutral-white/45 sm:text-[10px]">
-                  Categories
+                <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-white/45">
+                  Projects showcased
                 </p>
               </div>
-              <div className="border-l border-neutral-white/15 pl-4 sm:pl-6">
-                <p className="font-heading text-2xl font-semibold text-neutral-white sm:text-3xl">
-                  {formatCount(uniqueLocations)}
+              <div>
+                <p className="font-heading text-3xl font-semibold">
+                  {String(Math.max(categories.length - 1, 0)).padStart(2, "0")}
                 </p>
-                <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-neutral-white/45 sm:text-[10px]">
+                <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-white/45">
+                  Project types
+                </p>
+              </div>
+              <div>
+                <p className="font-heading text-3xl font-semibold">
+                  {String(totalLocations).padStart(2, "0")}
+                </p>
+                <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-white/45">
                   Locations
                 </p>
               </div>
             </div>
           </motion.div>
 
-          {/* Dynamic photo composition: uses real images uploaded in Admin */}
           <motion.div
-            initial={{ opacity: 0, y: 24, scale: 0.985 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.75, delay: 0.12, ease: "easeOut" }}
-            className="relative lg:col-span-6"
+            initial={{ opacity: 0, scale: 0.97, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.12 }}
+            className="relative"
           >
-            <div className="relative mx-auto max-w-[620px]">
-              <div className="absolute -right-3 -top-3 h-28 w-28 rounded-tr-[28px] border-r border-t border-brand-gold/60 sm:-right-5 sm:-top-5 sm:h-36 sm:w-36" />
-              <div className="absolute -bottom-4 -left-4 h-24 w-24 rounded-bl-[24px] border-b border-l border-brand-gold/50 sm:-bottom-6 sm:-left-6 sm:h-32 sm:w-32" />
+            <div className="absolute -right-3 -top-3 h-24 w-24 border-r border-t border-brand-gold/60 sm:-right-5 sm:-top-5 sm:h-32 sm:w-32" />
+            <div className="absolute -bottom-3 -left-3 h-24 w-24 border-b border-l border-brand-gold/50 sm:-bottom-5 sm:-left-5 sm:h-32 sm:w-32" />
 
-              <div className="relative aspect-[1.13] overflow-hidden rounded-[22px] border border-neutral-white/15 bg-neutral-white/[0.06] shadow-2xl sm:rounded-[28px]">
-                {featuredProject ? (
-                  <>
-                    <img
-                      src={getOptimizedImageUrl(featuredProject.image, 1400)}
-                      alt={featuredProject.alt || featuredProject.title}
-                      fetchPriority="high"
-                      className="absolute inset-0 h-full w-full object-cover"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-brand-charcoal/85 via-brand-charcoal/10 to-brand-charcoal/5" />
-                    <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8">
-                      <span className="inline-flex rounded-full border border-neutral-white/25 bg-brand-charcoal/35 px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.18em] text-brand-gold backdrop-blur-md sm:text-[10px]">
-                        Portfolio highlight
-                      </span>
-                      <h2 className="mt-3 max-w-lg font-heading text-2xl font-semibold leading-tight text-neutral-white sm:text-3xl">
-                        {featuredProject.title}
-                      </h2>
-                      {featuredProject.location && (
-                        <p className="mt-2 inline-flex items-center gap-2 text-xs text-neutral-white/70 sm:text-sm">
-                          <MapPin size={14} className="text-brand-gold" />
-                          {featuredProject.location}
-                        </p>
-                      )}
-                    </div>
-                  </>
-                ) : (
-                  <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#373036] via-[#242024] to-[#151315] p-8">
-                    <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-xl border border-neutral-white/10">
-                      <div className="absolute left-[16%] top-[15%] h-[70%] w-[27%] border border-brand-gold/45" />
-                      <div className="absolute left-[45%] top-[7%] h-[78%] w-[32%] border border-neutral-white/35" />
-                      <div className="absolute bottom-[15%] left-[28%] h-[34%] w-[49%] border border-brand-gold/35 bg-brand-gold/[0.06]" />
-                      <div className="absolute bottom-[15%] left-[28%] h-[34%] w-[1px] bg-neutral-white/25" />
-                      <div className="absolute bottom-[15%] left-[52%] h-[34%] w-[1px] bg-neutral-white/25" />
-                      <div className="absolute left-[45%] top-[7%] h-[78%] w-[1px] bg-neutral-white/25" />
-                      <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between">
-                        <div>
-                          <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-brand-gold">
-                            OCTA8 SPACES
-                          </span>
-                          <p className="mt-1 font-heading text-xl font-semibold text-neutral-white sm:text-2xl">
-                            Built around better living.
-                          </p>
-                        </div>
-                        <Sparkles className="mb-1 text-brand-gold" size={23} />
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {secondaryProject && (
-                <div className="absolute -bottom-7 right-3 hidden w-[35%] overflow-hidden rounded-2xl border-[5px] border-brand-charcoal shadow-xl sm:block lg:-right-5">
-                  <div className="aspect-[1.12]">
-                    <img
-                      src={getOptimizedImageUrl(secondaryProject.image, 600)}
-                      alt={secondaryProject.alt || secondaryProject.title}
-                      className="h-full w-full object-cover"
-                      loading="lazy"
-                    />
-                  </div>
-                  <div className="bg-brand-charcoal px-3 py-2.5">
-                    <p className="truncate text-[10px] font-semibold text-neutral-white">
-                      {secondaryProject.title}
+            <div className="relative aspect-[1.12] overflow-hidden rounded-[5px] bg-[#332D30] shadow-2xl">
+              {featuredProject ? (
+                <>
+                  <ProjectSlideshow
+                    project={featuredProject}
+                    onOpen={() => setSelectedProject(featuredProject)}
+                    className="absolute inset-0 h-full w-full"
+                    loading="eager"
+                    showCategory={false}
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-brand-charcoal/85 via-brand-charcoal/10 to-transparent" />
+                  <div className="pointer-events-none absolute bottom-0 left-0 right-0 p-6 sm:p-9">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-gold">
+                      Featured work
                     </p>
-                    <p className="mt-0.5 text-[9px] uppercase tracking-[0.13em] text-brand-gold">
-                      {secondaryProject.category || "Selected work"}
-                    </p>
+                    <h2 className="mt-3 max-w-lg font-heading text-2xl font-semibold leading-tight sm:text-3xl">
+                      {featuredProject.title}
+                    </h2>
+                    {featuredProject.location && (
+                      <p className="mt-2 inline-flex items-center gap-2 text-sm text-white/70">
+                        <MapPin size={14} className="text-brand-gold" />
+                        {featuredProject.location}
+                      </p>
+                    )}
                   </div>
+                </>
+              ) : (
+                <div className="flex h-full flex-col items-center justify-center px-8 text-center">
+                  <Sparkles size={34} className="text-brand-gold" />
+                  <p className="mt-4 font-heading text-2xl font-semibold">Made with purpose.</p>
+                  <p className="mt-2 max-w-xs text-sm leading-6 text-white/55">
+                    Our project stories will appear here as they are added.
+                  </p>
                 </div>
               )}
             </div>
@@ -309,50 +468,46 @@ const Projects = () => {
         </div>
       </section>
 
-      {/* --------------------------------------------------
-          PROJECT GALLERY
-      -------------------------------------------------- */}
-      <section id="project-gallery" className="scroll-mt-20 py-16 sm:py-20 lg:py-24">
+      {/* Project collection */}
+      <section id="our-work" className="scroll-mt-20 py-16 sm:py-20 lg:py-24">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-10">
-          <div className="flex flex-col justify-between gap-6 border-b border-neutral-border pb-8 lg:flex-row lg:items-end">
-            <div className="max-w-2xl">
-              <div className="mb-4 flex items-center gap-3">
-                <span className="h-px w-8 bg-brand-gold" />
-                <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-brand-gold sm:text-xs">
-                  A closer look
-                </span>
-              </div>
-              <h2 className="font-heading text-3xl font-semibold tracking-tight text-brand-charcoal sm:text-4xl lg:text-[46px]">
-                The work speaks for itself.
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.55 }}
+            className="mb-9 flex flex-col justify-between gap-5 border-b border-[#DED9D1] pb-7 sm:flex-row sm:items-end"
+          >
+            <div>
+              <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.24em] text-[#A8742A]">
+                Selected projects
+              </p>
+              <h2 className="font-heading text-3xl font-semibold tracking-tight sm:text-4xl lg:text-[46px]">
+                Built around real needs.
               </h2>
               <p className="mt-3 max-w-xl text-sm leading-7 text-neutral-muted sm:text-base">
-                Browse the portfolio by project type or find a project by name
-                and location.
+                A selection of spaces, installations and ideas brought to life
+                by the OCTA8 SPACES team.
               </p>
             </div>
+            <p className="text-xs text-neutral-muted">
+              {loading ? "Loading our work..." : `${filteredProjects.length} projects`}
+            </p>
+          </motion.div>
 
-            <div className="flex items-center gap-2 text-xs font-medium text-neutral-muted">
-              <Layers3 size={16} className="text-brand-gold" />
-              <span>
-                {loading ? "Loading portfolio" : `${filteredProjects.length} of ${projects.length} projects`}
-              </span>
-            </div>
-          </div>
-
-          {/* Filters */}
-          <div className="mt-7 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {categories.length > 1 && (
+            <div className="mb-10 flex flex-wrap gap-2">
               {categories.map((category) => {
-                const selected = activeCategory === category;
+                const active = activeCategory === category;
                 return (
                   <button
                     key={category}
                     type="button"
                     onClick={() => setActiveCategory(category)}
-                    className={`shrink-0 rounded-full border px-4 py-2.5 text-xs font-semibold transition-all duration-200 ${
-                      selected
-                        ? "border-brand-charcoal bg-brand-charcoal text-neutral-white"
-                        : "border-neutral-border bg-neutral-white text-neutral-muted hover:border-brand-gold hover:text-brand-charcoal"
+                    className={`rounded-full px-5 py-2.5 text-xs font-semibold transition duration-300 ${
+                      active
+                        ? "bg-brand-charcoal text-white"
+                        : "border border-[#DCD6CE] bg-white text-neutral-muted hover:border-brand-gold hover:text-brand-charcoal"
                     }`}
                   >
                     {category}
@@ -360,198 +515,90 @@ const Projects = () => {
                 );
               })}
             </div>
+          )}
 
-            <label className="relative block w-full lg:max-w-[280px]">
-              <Search
-                size={17}
-                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-muted"
-              />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="Search projects or locations"
-                className="h-11 w-full rounded-full border border-neutral-border bg-neutral-white pl-11 pr-4 text-sm text-brand-charcoal outline-none transition placeholder:text-neutral-muted/70 focus:border-brand-gold focus:ring-2 focus:ring-brand-gold/10"
-              />
-            </label>
-          </div>
-
-          {/* Gallery content */}
-          <div className="mt-8">
-            {loading ? (
-              <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                {[0, 1, 2].map((item) => (
-                  <div key={item} className="overflow-hidden rounded-2xl border border-neutral-border bg-neutral-white">
-                    <div className="aspect-[1.25] animate-pulse bg-[#E7ECE9]" />
-                    <div className="space-y-3 p-5">
-                      <div className="h-3 w-24 animate-pulse rounded bg-[#E7ECE9]" />
-                      <div className="h-5 w-3/4 animate-pulse rounded bg-[#E7ECE9]" />
-                      <div className="h-3 w-1/2 animate-pulse rounded bg-[#E7ECE9]" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : loadError ? (
-              <div className="rounded-2xl border border-neutral-border bg-neutral-white px-6 py-16 text-center">
-                <Building2 size={34} className="mx-auto text-brand-gold" />
-                <h3 className="mt-4 font-heading text-xl font-semibold text-brand-charcoal">
-                  Projects are temporarily unavailable
-                </h3>
-                <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-neutral-muted">
-                  Please try again in a moment, or contact our team to discuss
-                  your requirements.
-                </p>
-                <Link
-                  to="/contact"
-                  className="mt-6 inline-flex items-center gap-2 rounded-full bg-brand-charcoal px-5 py-3 text-sm font-semibold text-neutral-white transition hover:bg-brand-gold hover:text-brand-charcoal"
-                >
-                  Contact our team <ArrowUpRight size={16} />
-                </Link>
-              </div>
-            ) : filteredProjects.length > 0 ? (
-              <motion.div layout className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                <AnimatePresence mode="popLayout">
-                  {filteredProjects.map((project, index) => (
-                    <motion.article
-                      layout
-                      key={project.id || `${project.title}-${index}`}
-                      initial={{ opacity: 0, y: 18 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 12 }}
-                      transition={{ duration: 0.3, delay: Math.min(index * 0.035, 0.18) }}
-                      className="group overflow-hidden rounded-[20px] border border-neutral-border bg-neutral-white shadow-[0_8px_30px_rgba(27,23,25,0.035)] transition-all duration-300 hover:-translate-y-1 hover:border-brand-gold/50 hover:shadow-[0_18px_45px_rgba(27,23,25,0.10)]"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setSelectedProject(project)}
-                        className="block w-full text-left"
-                        aria-label={`View details for ${project.title}`}
-                      >
-                        <div className="relative aspect-[1.24] overflow-hidden bg-[#E7ECE9]">
-                          <img
-                            src={getOptimizedImageUrl(project.image, 900)}
-                            alt={project.alt || project.title}
-                            loading="lazy"
-                            decoding="async"
-                            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.055]"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-brand-charcoal/55 via-transparent to-transparent opacity-80" />
-                          <span className="absolute left-4 top-4 rounded-full border border-neutral-white/40 bg-brand-charcoal/35 px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.15em] text-neutral-white backdrop-blur-md">
-                            {project.category || "Selected work"}
-                          </span>
-                          <span className="absolute bottom-4 right-4 flex h-10 w-10 items-center justify-center rounded-full border border-neutral-white/40 bg-brand-charcoal/30 text-neutral-white backdrop-blur-md transition-all duration-300 group-hover:border-brand-gold group-hover:bg-brand-gold group-hover:text-brand-charcoal">
-                            <ArrowUpRight size={18} />
-                          </span>
-                        </div>
-
-                        <div className="p-5 sm:p-6">
-                          <div className="flex items-center justify-between gap-3">
-                            <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-gold">
-                              Project {formatCount(index + 1)}
-                            </span>
-                            {project.location && (
-                              <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-[11px] text-neutral-muted">
-                                <MapPin size={12} className="shrink-0" />
-                                <span className="truncate">{project.location}</span>
-                              </span>
-                            )}
-                          </div>
-
-                          <h3 className="mt-3 font-heading text-xl font-semibold leading-snug text-brand-charcoal transition-colors group-hover:text-[#9B681F]">
-                            {project.title}
-                          </h3>
-
-                          {project.description && (
-                            <p className="mt-2 line-clamp-2 text-sm leading-6 text-neutral-muted">
-                              {project.description}
-                            </p>
-                          )}
-
-                          <div className="mt-5 flex items-center justify-between border-t border-neutral-border pt-4">
-                            <span className="text-xs font-semibold text-brand-charcoal">
-                              View project details
-                            </span>
-                            <ArrowUpRight size={16} className="text-brand-gold transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                          </div>
-                        </div>
-                      </button>
-                    </motion.article>
-                  ))}
-                </AnimatePresence>
-              </motion.div>
-            ) : projects.length === 0 ? (
-              <div className="relative overflow-hidden rounded-[24px] border border-neutral-border bg-neutral-white px-6 py-16 text-center sm:px-10 sm:py-20">
-                <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-brand-gold/10 blur-3xl" />
-                <div className="relative mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-gold/15 text-brand-gold">
-                  <Layers3 size={26} />
+          {loading ? (
+            <div className="grid gap-x-7 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+              {[0, 1, 2].map((item) => (
+                <div key={item} className="animate-pulse">
+                  <div className="aspect-[4/5] rounded-sm bg-[#EAE5DE]" />
+                  <div className="mt-5 h-5 w-3/4 rounded bg-[#EAE5DE]" />
+                  <div className="mt-3 h-3 w-1/3 rounded bg-[#EAE5DE]" />
                 </div>
-                <p className="relative mt-5 text-[10px] font-bold uppercase tracking-[0.2em] text-brand-gold">
-                  The project collection
-                </p>
-                <h3 className="relative mt-3 font-heading text-2xl font-semibold text-brand-charcoal sm:text-3xl">
-                  The next story starts here.
-                </h3>
-                <p className="relative mx-auto mt-3 max-w-lg text-sm leading-7 text-neutral-muted">
-                  Our project collection is being updated. In the meantime,
-                  tell us what you are planning and let's explore what is possible.
-                </p>
-                <Link
-                  to="/contact"
-                  className="relative mt-7 inline-flex items-center gap-2 rounded-full bg-brand-charcoal px-6 py-3.5 text-sm font-semibold text-neutral-white transition hover:bg-brand-gold hover:text-brand-charcoal"
-                >
-                  Discuss your project <ArrowUpRight size={16} />
-                </Link>
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-neutral-border bg-neutral-white px-6 py-14 text-center">
-                <Search size={26} className="mx-auto text-brand-gold" />
-                <h3 className="mt-4 font-heading text-xl font-semibold text-brand-charcoal">
-                  No matching projects found
-                </h3>
-                <p className="mt-2 text-sm text-neutral-muted">
-                  Try another keyword or choose a different category.
-                </p>
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="mt-5 inline-flex items-center gap-2 rounded-full border border-brand-charcoal/20 px-5 py-2.5 text-xs font-semibold text-brand-charcoal transition hover:border-brand-gold hover:bg-brand-gold/10"
-                >
-                  Clear filters <X size={14} />
-                </button>
-              </div>
-            )}
-          </div>
+              ))}
+            </div>
+          ) : loadError ? (
+            <div className="rounded-xl bg-white px-6 py-16 text-center">
+              <h3 className="font-heading text-xl font-semibold">
+                Our projects are temporarily unavailable.
+              </h3>
+              <p className="mt-2 text-sm text-neutral-muted">
+                Please try again later or contact our team.
+              </p>
+              <Link
+                to="/contact"
+                className="mt-5 inline-flex items-center gap-2 rounded-full bg-brand-charcoal px-5 py-3 text-sm font-semibold text-white"
+              >
+                Contact us <ArrowUpRight size={16} />
+              </Link>
+            </div>
+          ) : filteredProjects.length ? (
+            <motion.div layout className="grid gap-x-7 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+              <AnimatePresence mode="popLayout">
+                {filteredProjects.map((project, index) => (
+                  <ProjectCard
+                    key={project.id || `${project.title}-${index}`}
+                    project={project}
+                    index={index}
+                    onSelect={setSelectedProject}
+                  />
+                ))}
+              </AnimatePresence>
+            </motion.div>
+          ) : (
+            <div className="rounded-xl bg-white px-6 py-16 text-center">
+              <h3 className="font-heading text-xl font-semibold">
+                No projects in this category yet.
+              </h3>
+              <p className="mt-2 text-sm text-neutral-muted">
+                Choose another category to explore our work.
+              </p>
+              <button
+                type="button"
+                onClick={() => setActiveCategory("All work")}
+                className="mt-5 rounded-full border border-neutral-border px-5 py-2.5 text-xs font-semibold hover:border-brand-gold"
+              >
+                View all projects
+              </button>
+            </div>
+          )}
         </div>
       </section>
 
-      {/* --------------------------------------------------
-          CONTACT STRIP
-      -------------------------------------------------- */}
-      <section className="border-t border-neutral-white/10 bg-brand-charcoal py-12 text-neutral-white sm:py-16">
-        <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-5 sm:px-8 md:flex-row md:items-center md:justify-between lg:px-10">
+      {/* Closing invitation */}
+      <section className="bg-[#EDE8E0] py-16 sm:py-20">
+        <div className="mx-auto flex max-w-[1440px] flex-col justify-between gap-7 px-5 sm:px-8 md:flex-row md:items-center lg:px-10">
           <div className="max-w-2xl">
-            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-brand-gold">
-              Have a project in mind?
+            <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#A8742A]">
+              Your idea could be next
             </p>
-            <h2 className="mt-3 font-heading text-2xl font-semibold leading-tight text-neutral-white sm:text-3xl">
-              Let's create something that works beautifully.
+            <h2 className="mt-3 font-heading text-3xl font-semibold leading-tight sm:text-4xl">
+              Let's create a space that moves you forward.
             </h2>
-            <p className="mt-2 text-sm leading-6 text-neutral-white/60">
-              Share your requirement with the OCTA8 SPACES team.
+            <p className="mt-3 text-sm leading-7 text-neutral-muted">
+              Tell us what you have in mind. We'll help shape the next step.
             </p>
           </div>
           <Link
             to="/contact"
-            className="inline-flex w-fit items-center gap-3 rounded-full bg-brand-gold px-6 py-3.5 text-sm font-semibold text-brand-charcoal transition hover:-translate-y-0.5 hover:bg-[#D9A34D]"
+            className="inline-flex w-fit items-center gap-3 rounded-full bg-brand-charcoal px-7 py-4 text-sm font-semibold text-white transition duration-300 hover:-translate-y-0.5 hover:bg-brand-gold hover:text-brand-charcoal"
           >
-            Start a conversation <ArrowUpRight size={17} />
+            Discuss your project <ArrowUpRight size={17} />
           </Link>
         </div>
       </section>
 
-      {/* --------------------------------------------------
-          PROJECT DETAIL MODAL
-      -------------------------------------------------- */}
+      {/* Project details */}
       <AnimatePresence>
         {selectedProject && (
           <motion.div
@@ -559,16 +606,16 @@ const Projects = () => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setSelectedProject(null)}
-            className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-brand-charcoal/80 p-3 backdrop-blur-sm sm:p-6"
+            className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-brand-charcoal/85 p-3 backdrop-blur-sm sm:p-6"
             role="presentation"
           >
             <motion.div
-              initial={{ opacity: 0, y: 24, scale: 0.985 }}
+              initial={{ opacity: 0, y: 24, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 16, scale: 0.985 }}
+              exit={{ opacity: 0, y: 16, scale: 0.98 }}
               transition={{ duration: 0.25 }}
               onClick={(event) => event.stopPropagation()}
-              className="relative my-auto w-full max-w-4xl overflow-hidden rounded-[22px] bg-[#F1F5F3] shadow-2xl"
+              className="relative my-auto grid w-full max-w-5xl overflow-hidden rounded-xl bg-[#F7F6F3] shadow-2xl md:grid-cols-[1.15fr_0.85fr]"
               role="dialog"
               aria-modal="true"
               aria-label={`${selectedProject.title} project details`}
@@ -577,74 +624,73 @@ const Projects = () => {
                 type="button"
                 onClick={() => setSelectedProject(null)}
                 aria-label="Close project details"
-                className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-neutral-white/30 bg-brand-charcoal/65 text-neutral-white backdrop-blur-md transition hover:bg-brand-gold hover:text-brand-charcoal"
+                className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-brand-charcoal/75 text-white transition hover:bg-brand-gold hover:text-brand-charcoal"
               >
                 <X size={19} />
               </button>
 
-              <div className="grid md:grid-cols-[1.1fr_0.9fr]">
-                <div className="min-h-[250px] bg-[#E7ECE9] md:min-h-[490px]">
-                  <img
-                    src={getOptimizedImageUrl(selectedProject.image, 1400)}
-                    alt={selectedProject.alt || selectedProject.title}
-                    className="h-full min-h-[250px] w-full object-cover md:min-h-[490px]"
-                  />
-                </div>
-                <div className="flex flex-col justify-center p-6 sm:p-9">
-                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-gold">
-                    {selectedProject.category || "Selected work"}
-                  </span>
-                  <h2 className="mt-3 font-heading text-2xl font-semibold leading-tight text-brand-charcoal sm:text-3xl">
-                    {selectedProject.title}
-                  </h2>
-                  {selectedProject.location && (
-                    <p className="mt-4 inline-flex items-center gap-2 text-sm text-neutral-muted">
-                      <MapPin size={15} className="text-brand-gold" />
-                      {selectedProject.location}
-                    </p>
-                  )}
-                  {selectedProject.description && (
-                    <p className="mt-5 border-t border-neutral-border pt-5 text-sm leading-7 text-neutral-muted">
-                      {selectedProject.description}
-                    </p>
-                  )}
-                  <div className="mt-8 flex flex-wrap gap-3">
-                    {selectedProject.link && selectedProject.link !== "/projects" ? (
-                      selectedProject.link.startsWith("http") ? (
-                        <a
-                          href={selectedProject.link}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-2 rounded-full bg-brand-charcoal px-5 py-3 text-xs font-semibold text-neutral-white transition hover:bg-brand-gold hover:text-brand-charcoal"
-                        >
-                          More about this project <ArrowUpRight size={15} />
-                        </a>
-                      ) : (
-                        <Link
-                          to={selectedProject.link}
-                          onClick={() => setSelectedProject(null)}
-                          className="inline-flex items-center gap-2 rounded-full bg-brand-charcoal px-5 py-3 text-xs font-semibold text-neutral-white transition hover:bg-brand-gold hover:text-brand-charcoal"
-                        >
-                          More about this project <ArrowUpRight size={15} />
-                        </Link>
-                      )
+              <ProjectSlideshow
+                project={selectedProject}
+                onOpen={undefined}
+                className="min-h-[360px] aspect-[4/5] md:min-h-[560px] md:aspect-auto"
+                loading="eager"
+                showCategory={false}
+              />
+
+              <div className="flex flex-col justify-center p-7 sm:p-10">
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#A8742A]">
+                  {selectedProject.category || "Selected work"}
+                </p>
+                <h2 className="mt-3 font-heading text-3xl font-semibold leading-tight sm:text-4xl">
+                  {selectedProject.title}
+                </h2>
+                {selectedProject.location && (
+                  <p className="mt-4 inline-flex items-center gap-2 text-sm text-neutral-muted">
+                    <MapPin size={15} className="text-brand-gold" />
+                    {selectedProject.location}
+                  </p>
+                )}
+                {selectedProject.description && (
+                  <p className="mt-6 border-t border-[#DED9D1] pt-6 text-sm leading-7 text-neutral-muted">
+                    {selectedProject.description}
+                  </p>
+                )}
+                <div className="mt-8 flex flex-wrap gap-3">
+                  {selectedProject.link && selectedProject.link !== "/projects" ? (
+                    selectedProject.link.startsWith("http") ? (
+                      <a
+                        href={selectedProject.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 rounded-full bg-brand-charcoal px-5 py-3 text-xs font-semibold text-white transition hover:bg-brand-gold hover:text-brand-charcoal"
+                      >
+                        More about this project <ArrowUpRight size={15} />
+                      </a>
                     ) : (
                       <Link
-                        to="/contact"
+                        to={selectedProject.link}
                         onClick={() => setSelectedProject(null)}
-                        className="inline-flex items-center gap-2 rounded-full bg-brand-charcoal px-5 py-3 text-xs font-semibold text-neutral-white transition hover:bg-brand-gold hover:text-brand-charcoal"
+                        className="inline-flex items-center gap-2 rounded-full bg-brand-charcoal px-5 py-3 text-xs font-semibold text-white transition hover:bg-brand-gold hover:text-brand-charcoal"
                       >
-                        Discuss a similar project <ArrowUpRight size={15} />
+                        More about this project <ArrowUpRight size={15} />
                       </Link>
-                    )}
-                    <button
-                      type="button"
+                    )
+                  ) : (
+                    <Link
+                      to="/contact"
                       onClick={() => setSelectedProject(null)}
-                      className="rounded-full border border-neutral-border px-5 py-3 text-xs font-semibold text-brand-charcoal transition hover:border-brand-gold"
+                      className="inline-flex items-center gap-2 rounded-full bg-brand-charcoal px-5 py-3 text-xs font-semibold text-white transition hover:bg-brand-gold hover:text-brand-charcoal"
                     >
-                      Close
-                    </button>
-                  </div>
+                      Discuss a similar project <ArrowUpRight size={15} />
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedProject(null)}
+                    className="rounded-full border border-[#D7D0C6] px-5 py-3 text-xs font-semibold text-brand-charcoal transition hover:border-brand-gold"
+                  >
+                    Close
+                  </button>
                 </div>
               </div>
             </motion.div>
