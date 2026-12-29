@@ -114,16 +114,23 @@ const Home = () => {
       >
         <AboutSection />
       </LazySection>
-
-      {/* 04. Solar Solutions */}
+      {/* 04. Featured Projects */}
+      <LazySection
+        minHeight="750px"
+        background="bg-[#1B1719]"
+      >
+        <FeaturedProjectsSection />
+      </LazySection>
+      {/* 05. Solar Solutions */}
       <LazySection
         minHeight="600px"
         background="bg-[#F7F6F3]"
       >
         <SolarSolutionsSection />
       </LazySection>
+      
 
-      {/* 05. Why Choose OCTA8 SPACES */}
+      {/* 06. Why Choose OCTA8 SPACES */}
       <LazySection
         minHeight="750px"
         background="bg-[#1B1719]"
@@ -131,13 +138,7 @@ const Home = () => {
         <WhyChooseUsSection />
       </LazySection>
 
-      {/* 06. Featured Projects */}
-      <LazySection
-        minHeight="750px"
-        background="bg-[#1B1719]"
-      >
-        <FeaturedProjectsSection />
-      </LazySection>
+      
 
     </main>
   );
